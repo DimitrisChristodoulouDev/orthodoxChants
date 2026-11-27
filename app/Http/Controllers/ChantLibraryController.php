@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -50,7 +51,9 @@ class ChantLibraryController extends Controller
         $user = $request->user();
 
         return ['csrf' => $request->session()->token(), 'user' => $user ? $user->only(['id', 'name', 'surname', 'email', 'age', 'experience', 'notify_email', 'notify_app', 'upload_blocked']) : null,
-            'admin' => $this->isAdmin($user), 'notifications' => $user?->notifications()->whereNull('archived_at')->latest()->limit(50)->get() ?? []];
+            'admin' => $this->isAdmin($user),
+            'followed_chanters' => $user ? DB::table('chanter_follows')->where('user_id', $user->id)->orderBy('name')->pluck('name') : [],
+            'notifications' => $user?->notifications()->whereNull('archived_at')->latest()->limit(50)->get() ?? []];
     }
 
     public function otp(Request $request): array
@@ -290,8 +293,8 @@ class ChantLibraryController extends Controller
             $links = DB::table('recording_name_links')->where('kind', $kind)->whereIn('name_key', $keys)->get()->keyBy('name_key');
             foreach ($names as $index => $name) {
                 $entry = $links->get($keys[$index]);
-                if ($entry) {
-                    $people[] = ['name' => $name, 'kind' => $kind] + $this->publicNameProfile($entry);
+                if ($entry || $kind === 'chanter') {
+                    $people[] = ['name' => $name, 'kind' => $kind] + ($entry ? $this->publicNameProfile($entry) : []);
                 }
             }
         }
@@ -487,7 +490,7 @@ class ChantLibraryController extends Controller
         $extension = in_array($file->getMimeType(), ['audio/mp4', 'audio/x-m4a', 'audio/m4a'], true)
             && strtolower($file->getClientOriginalExtension()) === 'm4a' ? 'm4a' : $file->extension();
         if (! $token) {
-            $this->ensureUniqueAudio($fingerprint);
+            $this->ensureUniqueUpload($request, 'audio', $fingerprint);
         }
         $document = $request->file('document') !== null || $request->filled('document')
             ? $this->documentData($request, $data)
@@ -530,9 +533,9 @@ class ChantLibraryController extends Controller
                 if ($token && ($existing = DB::table('chants')->where(['user_id' => $user->id, 'upload_token' => $token])->first(['id', 'album_id']))) {
                     return ['id' => $existing->id, 'album_id' => $existing->album_id];
                 }
-                $this->ensureUniqueAudio($fingerprint);
+                $this->ensureUniqueUpload($request, 'audio', $fingerprint);
                 if ($document !== null) {
-                    $this->ensureUniqueDocument($document['file_sha256']);
+                    $this->ensureUniqueUpload($request, 'document', $document['file_sha256']);
                 }
             }
             throw $exception;
@@ -548,16 +551,69 @@ class ChantLibraryController extends Controller
         return ['id' => $id, 'album_id' => $albumId];
     }
 
-    private function ensureUniqueAudio(string $fingerprint): void
+    private function ensureUniqueUpload(Request $request, string $kind, string $fingerprint): void
     {
-        if (DB::table('chants')->where('audio_sha256', $fingerprint)->exists()) {
-            throw ValidationException::withMessages(['audio' => 'This audio file has already been uploaded.']);
+        $audio = $kind === 'audio';
+        $duplicate = $this->duplicateRestoreItems($kind)->where($audio ? 'audio_sha256' : 'file_sha256', $fingerprint)
+            ->first(['id', 'deleted_at']);
+        if (! $duplicate) {
+            return;
         }
+        if (! $duplicate->deleted_at) {
+            throw ValidationException::withMessages([
+                $kind => $audio ? 'This audio file has already been uploaded.' : 'This document file has already been uploaded.',
+            ]);
+        }
+        $message = $audio ? 'This audio file is in the deleted archive.' : 'This document file is in the deleted archive.';
+        $path = URL::temporarySignedRoute('duplicates.restore-request', now()->addMinutes(30), [
+            'kind' => $kind, 'id' => $duplicate->id, 'requester' => $request->user()->id,
+        ], absolute: false);
+
+        throw new HttpResponseException(response()->json([
+            'message' => $message, 'errors' => [$kind => [$message]], 'restore_path' => substr($path, strlen('/api/v1')),
+        ], 422));
     }
 
-    private function playableDocumentTracks(Request $request): Builder
+    private function duplicateRestoreItems(string $kind): Builder
+    {
+        return DB::table($kind === 'audio' ? 'chants' : 'chant_documents');
+    }
+
+    public function requestDuplicateRestore(Request $request, string $kind, int $id): array
     {
         $user = $request->user();
+        abort_unless((string) $user->id === $request->query('requester'), 403);
+        $result = DB::transaction(function () use ($kind, $id, $user): array {
+            $item = $this->duplicateRestoreItems($kind)->lockForUpdate()->find($id);
+            abort_unless($item, 404);
+            if (! $item->deleted_at) {
+                abort_unless($item->published_at && ($kind === 'audio' ? $item->public : $item->restored_public), 409);
+
+                return ['available' => true, 'new' => false, 'title' => $item->title];
+            }
+            $new = DB::table('duplicate_restore_requests')->insertOrIgnore([
+                'kind' => $kind, 'item_id' => $id, 'user_id' => $user->id,
+            ]);
+
+            return ['available' => false, 'new' => (bool) $new, 'title' => $item->title];
+        }, 3);
+
+        if ($result['new']) {
+            $this->notifyAdmin('Restore requested for a duplicate upload / Αίτημα επαναφοράς διπλότυπου',
+                $result['title'], '/admin/deleted?'.http_build_query(['search' => Str::limit($result['title'], 120, '')]), true);
+        }
+
+        return ['available' => $result['available'], 'link' => $result['available'] ? $this->restoredItemLink($kind, $id) : null];
+    }
+
+    private function restoredItemLink(string $kind, int $id): string
+    {
+        return $kind === 'audio' ? '/chant/'.$id : '/documents?document_id='.$id;
+    }
+
+    private function playableDocumentTracks(Request $request, bool $publicOnly = false): Builder
+    {
+        $user = $publicOnly ? null : $request->user();
         $tracks = $this->activeChants();
         if ($this->isAdmin($user)) {
             return $tracks;
@@ -580,21 +636,21 @@ class ChantLibraryController extends Controller
         });
     }
 
-    private function documentCatalog(Request $request): Builder
+    private function documentCatalog(Request $request, bool $publicOnly = false): Builder
     {
-        $user = $request->user();
+        $user = $publicOnly ? null : $request->user();
         $documents = $this->activeDocuments();
         if ($this->isAdmin($user)) {
             return $documents;
         }
 
         $links = DB::table('chant_document_track')->selectRaw('1')->whereColumn('document_id', 'chant_documents.id');
-        $playable = $this->playableDocumentTracks($request)->select('chants.id');
+        $playable = $this->playableDocumentTracks($request, $publicOnly)->select('chants.id');
 
         return $documents->where(function (Builder $visible) use ($user, $links, $playable): void {
             $visible->where(function (Builder $published) use ($links, $playable): void {
                 $published->whereNotNull('published_at')->where(fn (Builder $access) => $access
-                    ->whereNotExists($links)->orWhereExists((clone $links)->whereIn('chant_id', $playable)));
+                    ->where('restored_public', true)->orWhereNotExists($links)->orWhereExists((clone $links)->whereIn('chant_id', $playable)));
             });
             if ($user) {
                 $visible->orWhere('user_id', $user->id);
@@ -604,14 +660,19 @@ class ChantLibraryController extends Controller
 
     public function documents(Request $request): array
     {
-        $filters = $request->validate(['title' => 'nullable|string|max:120', 'chant_id' => 'nullable|integer', 'mine' => 'sometimes|boolean']);
-        $query = $this->documentCatalog($request);
+        $filters = $request->validate(['title' => 'nullable|string|max:120', 'chant_id' => 'nullable|integer', 'document_id' => 'nullable|integer', 'mine' => 'sometimes|boolean',
+            'public_only' => 'sometimes|boolean', 'sort' => 'nullable|in:downloads,recent',
+        ]);
+        $query = $this->documentCatalog($request, $request->boolean('public_only'));
         if ($request->boolean('mine')) {
             abort_unless($request->user(), 401);
             $query->where('user_id', $request->user()->id);
         }
         if (isset($filters['title'])) {
             $query->whereLike('title', '%'.$filters['title'].'%');
+        }
+        if (isset($filters['document_id'])) {
+            $query->where('id', $filters['document_id']);
         }
         if (isset($filters['chant_id'])) {
             $trackId = $filters['chant_id'];
@@ -620,8 +681,13 @@ class ChantLibraryController extends Controller
                 ->whereColumn('document_id', 'chant_documents.id')->where('chant_id', $trackId));
         }
 
+        match ($filters['sort'] ?? null) {
+            'downloads' => $query->where('downloads', '>', 0)->orderByDesc('downloads'),
+            'recent' => $query->latest('published_at'),
+            default => null,
+        };
         $page = $query->latest('id')->paginate(15, [
-            'id', 'user_id', 'title', 'modes', 'text', 'author', 'writing_year', 'occasions', 'chanted_by', 'published_at', 'filename',
+            'id', 'user_id', 'title', 'modes', 'text', 'author', 'writing_year', 'occasions', 'chanted_by', 'published_at', 'filename', 'downloads',
         ]);
         $tracks = $this->playableDocumentTracks($request)->join('chant_document_track', 'chants.id', '=', 'chant_document_track.chant_id')
             ->whereIn('document_id', $page->getCollection()->pluck('id'))
@@ -685,10 +751,12 @@ class ChantLibraryController extends Controller
         $document = $this->documentCatalog($request)->find($id);
         abort_unless($document && Storage::exists($document->file), 404);
 
-        $modes = json_decode($document->modes, true, flags: JSON_THROW_ON_ERROR);
-        $filename = $this->downloadFilename($document->title, $modes, $document->chanted_by, $document->filename, $request->query('lang') === 'el');
+        $filename = $this->documentDownloadFilename($document, $request->query('lang') === 'el');
 
-        return Storage::download($document->file, $filename, ['Cache-Control' => 'private, no-store']);
+        $response = Storage::download($document->file, $filename, ['Cache-Control' => 'private, no-store']);
+        $this->activeDocuments()->where('id', $id)->increment('downloads');
+
+        return $response;
     }
 
     public function uploadDocument(Request $request): array
@@ -700,7 +768,7 @@ class ChantLibraryController extends Controller
             abort_unless($this->playableDocumentTracks($request)->where('chants.id', $trackId)->exists(), 404);
         }
         $document = $this->documentData($request);
-        $this->ensureUniqueDocument($document['file_sha256']);
+        $this->ensureUniqueUpload($request, 'document', $document['file_sha256']);
         $path = $request->file('document')->store('chant-documents');
         abort_unless($path, 500);
 
@@ -712,7 +780,7 @@ class ChantLibraryController extends Controller
                 Storage::delete($documentPath);
             }
             if ($exception instanceof UniqueConstraintViolationException) {
-                $this->ensureUniqueDocument($document['file_sha256']);
+                $this->ensureUniqueUpload($request, 'document', $document['file_sha256']);
             }
             throw $exception;
         }
@@ -730,13 +798,41 @@ class ChantLibraryController extends Controller
         abort_if($user->upload_blocked, 403);
         $data = $request->validate(['chant_id' => 'required|integer']);
         abort_unless($this->playableDocumentTracks($request)->where('chants.id', $data['chant_id'])->exists(), 404);
+        $this->attachDocumentToTrack($id, $data['chant_id']);
+
+        return ['ok' => true];
+    }
+
+    public function updateDocument(Request $request, int $id): array
+    {
+        $user = $request->user();
+        $query = $this->activeDocuments()->where('id', $id);
+        $document = $query->first();
+        abort_unless($document && ($document->user_id === $user->id || $this->isAdmin($user)), 404);
+        $data = $this->documentMetadata($request);
+        $link = $request->validate(['chant_id' => 'nullable|integer'])['chant_id'] ?? null;
+        if ($link !== null) {
+            abort_if($user->upload_blocked, 403);
+            abort_unless($this->playableDocumentTracks($request)->where('chants.id', $link)->exists(), 404);
+        }
+        DB::transaction(function () use ($query, $data, $link, $id): void {
+            abort_unless((clone $query)->lockForUpdate()->first(['id']), 404);
+            $query->update($data + ['updated_at' => now()]);
+            if ($link !== null) {
+                $this->attachDocumentToTrack($id, $link);
+            }
+        }, 3);
+
+        return ['ok' => true];
+    }
+
+    private function attachDocumentToTrack(int $documentId, int $chantId): void
+    {
         DB::table('chant_document_track')->upsert(
-            [['document_id' => $id, 'chant_id' => $data['chant_id']]],
+            [['document_id' => $documentId, 'chant_id' => $chantId]],
             ['document_id', 'chant_id'],
             ['chant_id'],
         );
-
-        return ['ok' => true];
     }
 
     private function activeDocuments(): Builder
@@ -762,12 +858,7 @@ class ChantLibraryController extends Controller
     public function restoreDocument(Request $request, int $id): array
     {
         $this->ensureDeletedAccess($request);
-        $query = DB::table('chant_documents')->where('id', $id)->whereNotNull('deleted_at');
-        $document = $query->first();
-        abort_unless($document, 404);
-        abort_unless($query->update(['deleted_at' => null, 'deleted_by' => null]), 409);
-        $this->notify(User::find($document->user_id), 'Document restored / Το έγγραφο επανήλθε',
-            $document->title, '/profile/'.$document->user_id, true);
+        $this->restoreDuplicateItem('document', $id);
 
         return ['restored' => true];
     }
@@ -788,8 +879,21 @@ class ChantLibraryController extends Controller
 
     private function documentData(Request $request, array $track = []): array
     {
+        $request->validate(['document' => 'required|file|mimes:pdf,doc,docx,odt,rtf,txt,png,jpg,jpeg,webp|max:20480']);
+        $file = $request->file('document');
+        $fingerprint = hash_file('sha256', $file->getPathname());
+        abort_if($fingerprint === false, 500);
+
+        return $this->documentMetadata($request, $track) + [
+            'user_id' => $request->user()->id,
+            'filename' => preg_replace('/[^a-zA-Z0-9._ -]/', '_', Str::ascii(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))).'.'.$file->extension(),
+            'file_sha256' => $fingerprint,
+        ];
+    }
+
+    private function documentMetadata(Request $request, array $track = []): array
+    {
         $data = $request->validate([
-            'document' => 'required|file|mimes:pdf,doc,docx,odt,rtf,txt,png,jpg,jpeg,webp|max:20480',
             'document_title' => ($track === [] ? 'required' : 'nullable').'|string|max:255',
             'document_modes' => 'nullable|array|list|max:10',
             'document_modes.*' => [Rule::in(config('chants.modes'))],
@@ -800,14 +904,10 @@ class ChantLibraryController extends Controller
             'document_occasions.*' => [Rule::in(config('chants.occasions'))],
             'document_chanted_by' => 'nullable|string|max:255',
         ]);
-        $file = $data['document'];
-        $fingerprint = hash_file('sha256', $file->getPathname());
-        abort_if($fingerprint === false, 500);
         $modes = $data['document_modes'] ?? array_filter([$track['mode'] ?? null, ...json_decode($track['additional_modes'] ?? '[]', true)]);
         $occasions = $data['document_occasions'] ?? array_filter([$track['occasion'] ?? null, ...json_decode($track['additional_occasions'] ?? '[]', true)]);
 
         return [
-            'user_id' => $request->user()->id,
             'title' => $data['document_title'] ?? $track['title'],
             'modes' => json_encode(array_values(array_unique($modes)), JSON_THROW_ON_ERROR),
             'text' => $data['document_text'] ?? null,
@@ -815,16 +915,7 @@ class ChantLibraryController extends Controller
             'writing_year' => $data['document_year'] ?? null,
             'occasions' => json_encode(array_values(array_unique($occasions)), JSON_THROW_ON_ERROR),
             'chanted_by' => $data['document_chanted_by'] ?? $track['chanter'] ?? null,
-            'filename' => preg_replace('/[^a-zA-Z0-9._ -]/', '_', Str::ascii(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))).'.'.$file->extension(),
-            'file_sha256' => $fingerprint,
         ];
-    }
-
-    private function ensureUniqueDocument(string $fingerprint): void
-    {
-        if (DB::table('chant_documents')->where('file_sha256', $fingerprint)->exists()) {
-            throw ValidationException::withMessages(['document' => 'This document file has already been uploaded.']);
-        }
     }
 
     private function saveDocument(array $data, string $path, ?int $trackId): int
@@ -966,11 +1057,11 @@ class ChantLibraryController extends Controller
             $entries = [[$chant->audio, $filename]];
             foreach ($documents as $index => $document) {
                 abort_unless(Storage::exists($document->file), 404);
-                $modes = json_decode($document->modes, true, flags: JSON_THROW_ON_ERROR);
-                $name = $this->downloadFilename($document->title, $modes, $document->chanted_by, $document->filename, $greek);
+                $name = $this->documentDownloadFilename($document, $greek);
                 $entries[] = [$document->file, 'documents/'.sprintf('%03d-%s', $index + 1, $name)];
             }
             $response = $this->downloadArchive($entries, pathinfo($filename, PATHINFO_FILENAME).'.zip');
+            $this->activeDocuments()->whereIn('id', $documents->pluck('id'))->increment('downloads');
         } else {
             $response = response()->download(Storage::path($chant->audio), $filename, ['Cache-Control' => 'private, no-store']);
         }
@@ -986,12 +1077,19 @@ class ChantLibraryController extends Controller
         return $this->downloadFilename($track->title, $modes, $track->chanter, $track->filename, $greek);
     }
 
-    private function downloadFilename(string $title, array $modes, ?string $chanter, string $original, bool $greek): string
+    private function documentDownloadFilename(object $document, bool $greek): string
+    {
+        $modes = json_decode($document->modes, true, flags: JSON_THROW_ON_ERROR);
+
+        return $this->downloadFilename($document->title, $modes, $document->author, $document->filename, $greek);
+    }
+
+    private function downloadFilename(string $title, array $modes, ?string $credit, string $original, bool $greek): string
     {
         $mode = $modes === [] ? '' : ($greek ? 'Ηχος ' : 'Mode ').implode(' + ', array_unique($modes));
         $parts = array_map(
             fn (?string $part): string => trim(preg_replace('~[\p{C}<>:"/\\\\|?*]+~u', ' ', $part ?? ''), ' .'),
-            [$title, $mode, $chanter],
+            [$title, $mode, $credit],
         );
         $name = implode(', ', array_filter($parts, fn (string $part): bool => $part !== ''));
         $extension = pathinfo($original, PATHINFO_EXTENSION);
@@ -1027,6 +1125,29 @@ class ChantLibraryController extends Controller
             route('chant', $chant->id, false), true);
 
         return ['status' => $status];
+    }
+
+    private function chanterFollowKey(string $name): string
+    {
+        $normalized = \Normalizer::normalize(Str::lower(trim($name)), \Normalizer::FORM_D);
+        $name = str_replace('ς', 'σ', preg_replace('/\p{M}/u', '', $normalized));
+
+        return hash('sha256', $name);
+    }
+
+    public function followChanter(Request $request): array
+    {
+        $data = $request->validate(['name' => 'required|string|max:255|not_regex:/,/', 'follow' => 'required|boolean']);
+        $name = trim($data['name']);
+        $identity = ['chanter_key' => $this->chanterFollowKey($name), 'user_id' => $request->user()->id];
+        $following = $request->boolean('follow');
+        if ($following) {
+            DB::table('chanter_follows')->upsert([$identity + ['name' => $name]], ['chanter_key', 'user_id'], ['name']);
+        } else {
+            DB::table('chanter_follows')->where($identity)->delete();
+        }
+
+        return ['following' => $following];
     }
 
     public function follow(Request $request, int $id): array
@@ -1072,6 +1193,32 @@ class ChantLibraryController extends Controller
         $request->user()->unreadNotifications()->whereNull('archived_at')->update(['read_at' => now()]);
 
         return ['ok' => true];
+    }
+
+    public function archiveAllNotifications(Request $request): array
+    {
+        return $this->archiveNotifications($request, false);
+    }
+
+    public function archiveApprovedNotifications(Request $request): array
+    {
+        return $this->archiveNotifications($request, true);
+    }
+
+    private function archiveNotifications(Request $request, bool $approvedOnly): array
+    {
+        $query = $request->user()->notifications()->whereNull('archived_at');
+        if ($approvedOnly) {
+            $query->whereIn('data->subject', [
+                'Upload approved / Η μεταφόρτωση εγκρίθηκε',
+                'Chant document approved / Το έγγραφο εγκρίθηκε',
+                'Download approved / Η λήψη εγκρίθηκε',
+                'Changes approved / Οι αλλαγές εγκρίθηκαν',
+            ]);
+        }
+        $archived = $query->update(['archived_at' => now(), 'read_at' => DB::raw('COALESCE(read_at, CURRENT_TIMESTAMP)')]);
+
+        return ['archived' => $archived];
     }
 
     public function notificationArchive(Request $request): mixed
@@ -1396,8 +1543,26 @@ class ChantLibraryController extends Controller
         $this->notify(User::find($chant->user_id), 'Upload approved / Η μεταφόρτωση εγκρίθηκε', $chant->title, $link);
         $followers = DB::table('follows')->where('target_id', $chant->user_id)->select('user_id');
         User::whereIn('id', $followers)->each(fn (User $user) => $this->notify($user, 'New chant / Νέος ύμνος', $chant->title, $link));
+        if ($chant->public) {
+            $this->emailChanterFollowers($chant, $link);
+        }
 
         return true;
+    }
+
+    private function emailChanterFollowers(object $chant, string $link): void
+    {
+        $names = $this->namesForField('chanter', $chant->chanter);
+        $followers = DB::table('chanter_follows')->whereIn('chanter_key', array_map($this->chanterFollowKey(...), $names))
+            ->select('user_id');
+        User::whereIn('id', $followers)->each(function (User $user) use ($chant, $link): void {
+            try {
+                $this->sendChantMail($user->email, 'New recording by a chanter you follow / Νέα ηχογράφηση ψάλτη που ακολουθείτε',
+                    $chant->title.' · '.$chant->chanter, $link);
+            } catch (\Exception $exception) {
+                report($exception);
+            }
+        });
     }
 
     public function suggestEdit(Request $request, int $id): array
@@ -1579,22 +1744,24 @@ class ChantLibraryController extends Controller
         $this->ensureDeletedAccess($request);
         $data = $request->validate(['search' => 'nullable|string|max:120']);
         $query = $data['search'] ?? null;
+        $requestCount = fn (string $kind, string $table): Builder => DB::table('duplicate_restore_requests')
+            ->where('kind', $kind)->whereColumn('item_id', $table.'.id')->selectRaw('COUNT(*)');
         $deleted = DB::table('chants')->whereNotNull('chants.deleted_at')
             ->join('users as uploader', 'uploader.id', '=', 'chants.user_id')
             ->leftJoin('users as deleter', 'deleter.id', '=', 'chants.deleted_by')
-            ->latest('chants.deleted_at')->orderByDesc('chants.id')->get([
+            ->latest('chants.deleted_at')->orderByDesc('chants.id')->select([
                 'chants.id', 'title', 'description', 'chanter', 'author', 'deleted_at', 'restore_requested_at',
                 'uploader.name as uploader', 'uploader.surname as uploader_surname',
                 'deleter.name as deleter', 'deleter.surname as deleter_surname',
-            ]);
+            ])->selectSub($requestCount('audio', 'chants'), 'duplicate_restore_count')->get();
         $documents = DB::table('chant_documents')->whereNotNull('chant_documents.deleted_at')
             ->join('users as uploader', 'uploader.id', '=', 'chant_documents.user_id')
             ->leftJoin('users as deleter', 'deleter.id', '=', 'chant_documents.deleted_by')
-            ->latest('chant_documents.deleted_at')->orderByDesc('chant_documents.id')->get([
+            ->latest('chant_documents.deleted_at')->orderByDesc('chant_documents.id')->select([
                 'chant_documents.id', 'title', 'chanted_by as chanter', 'author', 'deleted_at', 'filename',
                 'uploader.name as uploader', 'uploader.surname as uploader_surname',
                 'deleter.name as deleter', 'deleter.surname as deleter_surname',
-            ]);
+            ])->selectSub($requestCount('document', 'chant_documents'), 'duplicate_restore_count')->get();
         if ($query !== null) {
             $terms = $this->searchWords($query);
             $matches = fn (object $row): bool => $this->matchesSearch(
@@ -1611,14 +1778,33 @@ class ChantLibraryController extends Controller
     public function restoreRecording(Request $request, int $id): array
     {
         $this->ensureDeletedAccess($request);
-        $query = DB::table('chants')->where('id', $id)->whereNotNull('deleted_at');
-        $recording = $query->first();
-        abort_unless($recording, 404);
-        abort_unless($query->update(['deleted_at' => null, 'deleted_by' => null, 'restore_requested_at' => null]), 409);
-        $this->notify(User::find($recording->user_id), 'Recording restored / Η ηχογράφηση επανήλθε',
-            $recording->title, '/profile/'.$recording->user_id.'?record='.$id, true);
+        $this->restoreDuplicateItem('audio', $id);
 
         return ['restored' => true];
+    }
+
+    private function restoreDuplicateItem(string $kind, int $id): void
+    {
+        $audio = $kind === 'audio';
+        [$item, $requesters] = DB::transaction(function () use ($kind, $id, $audio): array {
+            $query = $this->duplicateRestoreItems($kind)->where('id', $id)->whereNotNull('deleted_at');
+            $item = (clone $query)->lockForUpdate()->first();
+            abort_unless($item, 404);
+            $visibility = $audio ? ['public' => true, 'restore_requested_at' => null] : ['restored_public' => true];
+            abort_unless($query->update([
+                'deleted_at' => null, 'deleted_by' => null, 'published_at' => $item->published_at ?? now(),
+            ] + $visibility), 409);
+            $requests = DB::table('duplicate_restore_requests')->where(['kind' => $kind, 'item_id' => $id]);
+            $requesters = $requests->pluck('user_id');
+            $requests->delete();
+
+            return [$item, $requesters];
+        }, 3);
+        $subject = $audio ? 'Recording restored / Η ηχογράφηση επανήλθε' : 'Document restored / Το έγγραφο επανήλθε';
+        $link = $this->restoredItemLink($kind, $id);
+        foreach (User::whereIn('id', $requesters->push($item->user_id)->unique()->all())->get() as $recipient) {
+            $this->notify($recipient, $subject, $item->title, $link, true);
+        }
     }
 
     private function notifyAdmin(string $subject, string $message, string $link, bool $required = false): void

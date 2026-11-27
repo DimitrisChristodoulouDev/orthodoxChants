@@ -2,6 +2,25 @@
 
 const duplicateAudioMessage = 'This audio file has already been uploaded.';
 const words = {
+    'Archive all':'Αρχειοθέτηση όλων', 'All notifications archived.':'Όλες οι ειδοποιήσεις αρχειοθετήθηκαν.',
+    'No notifications to archive.':'Δεν υπάρχουν ειδοποιήσεις για αρχειοθέτηση.',
+    'Archive approved':'Αρχειοθέτηση εγκρίσεων',
+    'Approval notifications archived.':'Οι ειδοποιήσεις έγκρισης αρχειοθετήθηκαν.',
+    'No approval notifications to archive.':'Δεν υπάρχουν ειδοποιήσεις έγκρισης για αρχειοθέτηση.',
+    'Edit document':'Επεξεργασία εγγράφου', 'No chanters followed yet.':'Δεν ακολουθείτε ακόμη ψάλτες.',
+    'Popular downloads':'Δημοφιλείς λήψεις', 'Recent documents':'Πρόσφατα έγγραφα', 'Popular documents':'Δημοφιλή έγγραφα',
+    'No downloads yet.':'Δεν υπάρχουν ακόμη λήψεις.', 'Follow by email':'Ακολούθηση μέσω email',
+    'Stop email updates':'Διακοπή ενημερώσεων email', 'Chanters you follow':'Ψάλτες που ακολουθείτε',
+    'Upload document folder':'Μεταφόρτωση φακέλου εγγράφων',
+    'Choose a folder containing supported documents.':'Επιλέξτε φάκελο με υποστηριζόμενα έγγραφα.',
+    'Shared document details':'Κοινά στοιχεία εγγράφων',
+    'documents uploaded':'έγγραφα μεταφορτώθηκαν', 'uploads failed':'αποτυχημένες μεταφορτώσεις',
+    'No supported documents found in this folder.':'Δεν βρέθηκαν υποστηριζόμενα έγγραφα σε αυτόν τον φάκελο.',
+    'Uploaded':'Μεταφορτώθηκε', 'unsupported files skipped':'μη υποστηριζόμενα αρχεία παραλείφθηκαν',
+    'This audio file is in the deleted archive.':'Αυτό το αρχείο ήχου βρίσκεται στο αρχείο διαγραμμένων.',
+    'This document file is in the deleted archive.':'Αυτό το έγγραφο βρίσκεται στο αρχείο διαγραμμένων.',
+    'Ask an admin to restore this file?':'Να ζητηθεί από διαχειριστή η επαναφορά του αρχείου;',
+    'The file has already been restored. Open it now?':'Το αρχείο έχει ήδη επανέλθει. Άνοιγμα τώρα;',
     'Audio only':'Μόνο ήχος', 'Audio and documents (ZIP)':'Ήχος και έγγραφα (ZIP)',
     'Document only':'Μόνο έγγραφο',
     'Deleted documents':'Διαγραμμένα έγγραφα', 'Deleted archive':'Αρχείο διαγραμμένων',
@@ -143,24 +162,24 @@ const t = word => greek ? words[word] || word : ({brand:'Orthodox Chants',archiv
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const actionIcons = {
     search:'search', signin:'login', logout:'logout', notifications:'notifications', settings:'settings',
-    upload:'cloud_upload', change:'mail_outline', follow:'person_add', play:'play_arrow', 'document-play-options':'play_arrow', request:'download',
+    upload:'cloud_upload', change:'mail_outline', follow:'person_add', play:'play_arrow', 'document-play-options':'play_arrow', 'follow-chanter':'notifications', 'approve-document':'done', request:'download',
     publish:'publish', 'approve-all':'done_all', edit:'edit', block:'manage_accounts', revision:'rule', download:'download', 'home-download':'download', read:'done_all',
     'edit-user':'edit',
     'edit-own':'edit', suggest:'rate_review',
     autocomplete:'auto_awesome',
-    'upload-folder':'drive_folder_upload', 'add-tracks':'playlist_add',
+    'upload-folder':'drive_folder_upload', 'upload-document-folder':'drive_folder_upload', 'add-tracks':'playlist_add',
     'split-flag':'flag', 'album-split-flag':'flag', 'flagged-only':'flag', 'approve-album':'playlist_add_check',
     'edit-recording-name':'edit', 'edit-name-links':'link',
     'split-audio':'content_cut',
-    'notification-archive':'archive', 'archive-notification':'archive', 'restore-notification':'unarchive',
+    'notification-archive':'archive', 'archive-approved':'archive', 'archive-all':'arrow_downward', 'archive-notification':'archive', 'restore-notification':'unarchive',
     'apply-pending-edits':'done',
     'admin-names-shortcut':'badge',
-    'delete-document':'delete_outline', 'restore-document':'restore', 'link-recording-document':'link', 'find-recording-document':'search',
+    'edit-document':'edit', 'delete-document':'delete_outline', 'restore-document':'restore', 'link-recording-document':'link', 'find-recording-document':'search',
     'delete-recording':'delete_outline', 'request-restore':'restore', 'restore-recording':'restore', 'deleted-otp':'mail_outline',
     'add-chanter':'add', 'remove-chanter':'close',
 };
-const linkIcons = {'Chant Documents':'description', Library:'library_music', Profile:'person_outline', Admin:'admin_panel_settings', Management:'admin_panel_settings', Dashboard:'dashboard', Contact:'mail_outline', 'Deleted archive':'delete_outline', 'Explore the library':'arrow_forward', 'View website':'open_in_new'};
-const formIcons = {'search-documents':'search', 'upload-document':'cloud_upload', 'link-document':'link', search:'search', otp:'mail_outline', verify:'verified_user', profile:'save', upload:'cloud_upload', edit:'edit', 'edit-field':'edit', 'edit-own':'save', 'edit-own-field':'save', 'edit-user':'save', block:'save', suggest:'send',
+const linkIcons = {'Chant Documents':'description', 'View album':'album', Library:'library_music', Profile:'person_outline', Admin:'admin_panel_settings', Management:'admin_panel_settings', Dashboard:'dashboard', Contact:'mail_outline', 'Deleted archive':'delete_outline', 'Explore the library':'arrow_forward', 'View website':'open_in_new'};
+const formIcons = {'search-documents':'search', 'edit-document':'save', 'upload-document':'cloud_upload', 'upload-document-folder':'drive_folder_upload', 'link-document':'link', search:'search', otp:'mail_outline', verify:'verified_user', profile:'save', upload:'cloud_upload', edit:'edit', 'edit-field':'edit', 'edit-own':'save', 'edit-own-field':'save', 'edit-user':'save', block:'save', suggest:'send',
     'recording-name-links':'save','delete-document':'delete_outline','delete-recording':'delete_outline','verify-deleted':'verified_user','deleted-search':'search'};
 const downloadUrl = (kind,id,withDocuments = false) => {
     const params = new URLSearchParams();
@@ -169,6 +188,42 @@ const downloadUrl = (kind,id,withDocuments = false) => {
     return '/api/v1/'+kind+'/'+id+'/download'+(params.size?'?'+params:'');
 };
 const icon = name => name?'<span class="material-icons button-icon" aria-hidden="true">'+name+'</span>':'';
+const detailIcons = {Chanter:'person_outline','Chanted by':'person_outline',Author:'edit',Uploader:'account_circle',
+    Occasion:'schedule',Occasions:'schedule',Date:'event','Published date':'event_available','Year of writing':'event',
+    Downloads:'download',Description:'notes','Chant text':'subject',Visibility:'visibility'};
+
+function detailIcon(label) {
+    return label==='Mode'||label==='Modes'?'<span class="detail-clef" aria-hidden="true">&#119070;</span>':icon(detailIcons[label]);
+}
+
+function detailValue(label,value) {
+    const name = esc(t(label));
+    return '<span class="detail-value" title="'+name+'">'+detailIcon(label)
+        +'<span class="detail-label">'+name+'</span><span>'+value+'</span></span>';
+}
+
+function detailList(details) {
+    return details.filter(([,value])=>value&&value!=='undefined').map(([label,value])=>'<div class="detail-item"><dt title="'
+        +esc(t(label))+'">'+detailIcon(label)+'<span class="detail-label">'+esc(t(label))+'</span></dt><dd>'+value+'</dd></div>').join('');
+}
+
+function compactDetailActions(container) {
+    for (const control of container.querySelectorAll('.compact-detail-actions > :is(button,a), .chanter-slide > button:nth-child(2)')) {
+        if (!control.querySelector('.button-icon')) continue;
+        const label = control.querySelector('span:not(.button-icon)');
+        const text = [...control.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE && node.textContent.trim());
+        const name = label?.textContent || text.map(node=>node.textContent).join('');
+        if (!name.trim()) continue;
+        control.classList.add('compact-detail-action');
+        control.title = name.trim();
+        for (const node of text) {
+            const span = document.createElement('span');
+            span.textContent = node.textContent;
+            node.replaceWith(span);
+        }
+    }
+}
+
 const button = (label, action, primary = false, data = '') => '<button type="button" class="'+(primary?'button':'quiet')+'" data-action="'+action+'" '+data+'>'
     +icon(action==='play'&&label==='Pause'?'pause':actionIcons[action])+'<span>'+esc(t(label))+'</span></button>';
 const nav = (label, path, style = '') => '<a class="'+style+'" href="'+esc(path)+'" data-nav>'
@@ -233,6 +288,7 @@ async function api(path, payload, {background = false, uploadProgress} = {}) {
             const error = new Error(Object.hasOwn(words,data.message)?t(data.message):greek&&!fields.code
                 ?t('Something went wrong.'):Object.values(fields)[0]?.[0]||data.message||t('Something went wrong.'));
             error.fields = fields;
+            error.restorePath = data.restore_path;
             error.status = result.status;
             throw error;
         }
@@ -260,22 +316,50 @@ async function checkForSiteUpdate() {
     }
 }
 
-function toast(message) {
-    $('toast').textContent = message;
-    $('toast').hidden = false;
+function toast(message, issues = []) {
+    const popup = $('toast');
+    popup.textContent = message;
+    popup.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(()=>{$('toast').hidden = true;}, 5500);
+    if (!issues.length) {
+        toastTimer = setTimeout(()=>{popup.hidden = true;}, 5500);
+        return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'upload-result-issues';
+    for (const issue of issues) {
+        const item = document.createElement('li');
+        item.textContent = issue;
+        list.append(item);
+    }
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'quiet upload-result-dismiss';
+    close.textContent = t('Close');
+    close.addEventListener('click',()=>{ popup.hidden = true; });
+    popup.append(list,close);
+}
+
+function uploadIssue(error, filename = '') {
+    const details = [...new Set(Object.values(error.fields ?? {}).flat().map(t))].join(' · ');
+    return (filename?filename+' · ':'')+(details || error.message);
+}
+
+function finishUpload(form,message,issues = []) {
+    if (form.isConnected && $('dialog').open) $('dialog').close();
+    toast(message,issues);
 }
 
 function modal(title, body, compact = false) {
     $('dialog-body').querySelector('[data-split-preview]')?.pause();
     $('dialog-body').innerHTML = '<h2>'+esc(t(title))+'</h2><div class="section">'+body+'</div>';
+    compactDetailActions($('dialog-body'));
     $('dialog').classList.toggle('compact-dialog',compact);
     if (!$('dialog').open) $('dialog').showModal();
-    const recordingForm = $('dialog-body').querySelector('[data-form=upload],[data-form=upload-album],[data-form=upload-document],[data-form=edit],[data-form=edit-own],[data-form=edit-own-field],[data-form=edit-field],[data-form=rename-recording-name],[data-form=recording-name-links]');
+    const recordingForm = $('dialog-body').querySelector('[data-form=upload],[data-form=upload-album],[data-form=upload-document],[data-form=upload-document-folder],[data-form=edit],[data-form=edit-own],[data-form=edit-own-field],[data-form=edit-field],[data-form=rename-recording-name],[data-form=recording-name-links]');
     if (recordingForm) {
         enableRecordingErrors(recordingForm);
-        if (['upload','upload-album','upload-document'].includes(recordingForm.dataset.form)) {
+        if (['upload','upload-album','upload-document','upload-document-folder'].includes(recordingForm.dataset.form)) {
             recordingForm.insertAdjacentHTML('afterbegin','<div class="form-upload-progress" hidden>'
                 +'<p data-upload-warning role="status">'+t('Uploading. Do not refresh or leave the page.')+'</p>'
                 +'<div class="upload-meter"><progress class="upload-progress" max="1" aria-label="'+t('Upload')+'"></progress>'
@@ -349,13 +433,115 @@ function languageOption(language,label,flag) {
         +label+(selected?'<span class="selected-language" aria-hidden="true">✓</span>':'')+'</button>';
 }
 function home() {
-    return heading('')+'<section class="hero"><div><div class="eyebrow">'+t('BYZANTINE CHANT ARCHIVE')+'</div><h1>'+t('brand')+'</h1><p>'+t('Discover, listen to, and share recordings of Greek Orthodox chant.')+'</p>'+nav('Explore the library','/library','button')+'</div></section>'
+    const section = (title,id,url)=>'<section class="section home-section"><div class="section-head"><h2>'+t(title)+'</h2>'
+        +nav('Browse all',url,'quiet')+'</div><div id="'+id+'" class="home-cards"></div></section>';
+    return '<section class="hero home-hero"><div><div class="eyebrow">'+t('BYZANTINE CHANT ARCHIVE')+'</div><h1>'+t('brand')+'</h1><p>'+t('Discover, listen to, and share recordings of Greek Orthodox chant.')+'</p>'+nav('Explore the library','/library','button')+'</div></section>'
+        +section('Today’s uploads','records','/library')
+        +section('Popular downloads','popular-recordings','/library?sort=downloads')
         +'<section class="section featured-chanters" aria-labelledby="featured-heading"><div class="section-head">'
         +'<h2 id="featured-heading">'+t('Featured chanters')+'</h2><div class="chanter-controls">'
         +'<button type="button" class="quiet" data-direction="-1" aria-controls="featured-portraits" aria-label="'+t('Previous chanters')+'" disabled>'+icon('chevron_left')+'</button>'
         +'<button type="button" class="quiet" data-direction="1" aria-controls="featured-portraits" aria-label="'+t('Next chanters')+'" disabled>'+icon('chevron_right')+'</button>'
         +'</div></div><div class="portraits" id="featured-portraits" tabindex="0" aria-labelledby="featured-heading"></div></section>'
-        +'<section class="section"><div class="section-head"><h2>'+t('Today’s uploads')+'</h2>'+nav('Browse all','/library','quiet')+'</div><div id="records"></div></section>';
+        +section('Recent documents','recent-documents','/documents?sort=recent&public_only=1')
+        +section('Popular documents','popular-documents','/documents?sort=downloads&public_only=1');
+}
+
+async function homeCollections() {
+    const today = $('records');
+    const popular = $('popular-recordings');
+    const recentDocuments = $('recent-documents');
+    const popularDocuments = $('popular-documents');
+    if (!today || !popular) return;
+    today.recordOptions = {today:1};
+    today.homeRecords = new Map();
+    const recordSection = async (container,path,empty,popularOnly = false)=>{
+        const {data} = await api(path);
+        if (!container.isConnected) return;
+        const items = data.filter(item=>!popularOnly || Number(item.downloads)>0).slice(0,6);
+        for (const item of items) today.homeRecords.set(String(item.id),item);
+        container.innerHTML = items.map(homeRecordingCard).join('') || '<p class="caption">'+t(empty)+'</p>';
+        compactDetailActions(container);
+    };
+    const documentSection = async (container,sort,empty)=>{
+        const {data} = await api('/documents?public_only=1&sort='+sort);
+        if (!container.isConnected) return;
+        container.innerHTML = data.slice(0,6).map(homeDocumentCard).join('') || '<p class="caption">'+t(empty)+'</p>';
+        compactDetailActions(container);
+    };
+    await Promise.all([
+        recordSection(today,'/chants?today=1','No recordings found.'),
+        recordSection(popular,'/chants?sort=downloads','No downloads yet.',true),
+        documentSection(recentDocuments,'recent','No chant documents found.'),
+        documentSection(popularDocuments,'downloads','No downloads yet.'),
+    ]);
+}
+
+function homeRecordingCard(item) {
+    const id = 'data-id="'+item.id+'"';
+    const mode = tagLabel(item,'mode','additional_modes');
+    const occasion = tagLabel(item,'occasion','additional_occasions');
+    const edit = session.admin?button('Edit recording','edit',false,'data-recording="'+esc(JSON.stringify(item))+'"')
+        :session.user?.id===item.user_id?ownEditButton(item,false,'Edit'):'';
+    return '<article class="home-card" data-home-record="'+item.id+'"><div class="home-card-type">'+icon('audiotrack')
+        +'<span data-rating-score="chant-'+item.id+'">'+formatRating(item.rating)+'</span></div>'
+        +'<h3><button type="button" class="text-button" data-action="chant" '+id+'>'+esc(item.title)+'</button></h3>'
+        +'<p class="home-card-credit">'+detailValue('Chanter',esc(item.chanter))+'</p>'
+        +'<p class="caption detail-line">'+(mode?detailValue('Mode',esc(mode)):'')+(occasion?detailValue('Occasion',esc(occasion)):'')+'</p>'
+        +'<p class="caption">'+detailValue('Downloads',String(Number(item.downloads)))+'</p>'
+        +'<div class="home-card-actions compact-detail-actions">'+catalogPlayButton(item)
+        +(session.user?button('Download','home-download',false,id):'')+edit+'</div></article>';
+}
+
+function homeDocumentCard(item) {
+    return '<article class="home-card"><div class="home-card-type">'+icon('description')+'</div>'
+        +'<h3>'+nav(item.title,'/documents?document_id='+item.id)+'</h3>'
+        +(item.author?'<p class="home-card-credit">'+detailValue('Author',esc(item.author))+'</p>':'')
+        +(item.modes.length?'<p class="caption">'+detailValue('Modes',esc(item.modes.map(t).join(' · ')))+'</p>':'')
+        +'<p class="caption">'+detailValue('Downloads',String(Number(item.downloads)))+'</p>'
+        +'<div class="home-card-actions compact-detail-actions">'+(item.tracks.length===1?recordingPlayButton(item.tracks[0]):'')
+        +documentPreviewLink(item)+'<a class="quiet" href="'+downloadUrl('documents',item.id)+'">'+icon('download')+t('Download')+'</a>'
+        +((session.admin || session.user?.id===item.user_id)?documentEditButton(item):'')+'</div></article>';
+}
+
+function renderFollowedChanters() {
+    const panel = $('followed-chanters');
+    if (!panel) return;
+    panel.innerHTML = (session.followed_chanters ?? []).map(name=>'<p>'+nav(name,'/search?'
+        +new URLSearchParams({chanter:name}))+' '+chanterFollowButton(name)+'</p>').join('')
+        || '<p class="caption">'+t('No chanters followed yet.')+'</p>';
+}
+
+function chanterFollowButton(name) {
+    if (!name) return '';
+    const following = (session.followed_chanters ?? []).some(chanter=>portraitKey(chanter)===portraitKey(name));
+    return button(following?'Stop email updates':'Follow by email','follow-chanter',false,
+        'data-chanter="'+esc(name)+'" aria-pressed="'+following+'"');
+}
+
+async function toggleChanterFollow(control) {
+    if (!session.user) { emailForm(); return; }
+    const name = control.dataset.chanter;
+    const key = portraitKey(name);
+    control.disabled = true;
+    try {
+        const {following} = await api('/chanter-follows',{name,follow:control.getAttribute('aria-pressed')!=='true'});
+        session.followed_chanters = (session.followed_chanters ?? []).filter(chanter=>portraitKey(chanter)!==key);
+        if (following) session.followed_chanters.push(name);
+        for (const button of document.querySelectorAll('[data-action=follow-chanter]')) {
+            if (portraitKey(button.dataset.chanter)!==key) continue;
+            button.setAttribute('aria-pressed',String(following));
+            const label = t(following?'Stop email updates':'Follow by email');
+            button.querySelector('span:last-child').textContent = label;
+            if (button.classList.contains('compact-detail-action')) button.title = label;
+        }
+        if (!following && control.closest('#followed-chanters')) {
+            renderFollowedChanters();
+            $('followed-chanters').querySelector('a')?.focus();
+        }
+    } finally {
+        control.disabled = false;
+    }
 }
 
 function portraitKey(name) {
@@ -390,13 +576,14 @@ async function featuredChanters() {
     track.innerHTML = cards.map(({name,portrait,saved})=>{
         const label = portrait ? portrait[greek?1:0] : name;
         const image = saved?.image_url || portrait?.[2];
-        const person = {...portrait?.[4],...saved,name:label,image_url:image,search:name};
+        const person = {...portrait?.[4],...saved,name:label,image_url:image,search:name ?? label,kind:'chanter'};
         const initials = label.split(/\s+/).slice(0,2).map(word=>[...word][0]).join('').toLocaleUpperCase();
         return '<article class="chanter-slide"><button type="button" class="portrait" '+personAttributes(person)+'>'
             +'<span class="portrait-placeholder" aria-hidden="true">'+esc(initials)+'</span>'
             +(image?'<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'')
-            +'<strong>'+esc(label)+'</strong></button></article>';
+            +'<strong>'+esc(label)+'</strong></button>'+chanterFollowButton(person.search)+'</article>';
     }).join('');
+    compactDetailActions(track);
     for (const photo of track.querySelectorAll('img')) {
         const hideFailedPhoto = ()=>{ photo.hidden = true; };
         photo.addEventListener('error',hideFailedPhoto,{once:true});
@@ -434,7 +621,7 @@ function personDetails(person) {
         person.recording ? button('Open recording','chant',false,'data-id="'+person.recording+'"') : '';
     modal(person.name,'<div class="person-biography">'+photo
         +(biography?'<p>'+esc(biography)+'</p>':'<p class="caption">'+t('No biography is available yet.')+'</p>')
-        +'</div>'+actions(link));
+        +'</div>'+actions(link+(person.kind==='chanter'?chanterFollowButton(person.search ?? person.name):'')));
     const image = $('dialog-body').querySelector('.biography-portrait');
     if (image) {
         const hide = ()=>{ image.hidden = true; };
@@ -485,7 +672,7 @@ async function render() {
     const [page,id] = location.pathname.split('/').slice(1);
     const main = $('main');
     header();
-    if (!page) { main.innerHTML = home(); await Promise.all([records({today:1}),featuredChanters()]); }
+    if (!page) { main.innerHTML = home(); await Promise.all([homeCollections(),featuredChanters()]); }
     else if (['library','search'].includes(page)) {
         const params = Object.fromEntries(new URLSearchParams(location.search));
         const title = page==='search'?'Advanced search':'Library';
@@ -518,19 +705,34 @@ async function render() {
 
 const documentFileTypes = '.pdf,.doc,.docx,.odt,.rtf,.txt,.png,.jpg,.jpeg,.webp';
 
-function documentFields(attachment = false) {
-    const tags = (label,name,options)=>'<fieldset><legend>'+t(label)+'</legend><div class="document-tags">'+options.map(value=>
-        '<label><input type="checkbox" name="'+name+'[]" value="'+esc(value)+'">'+t(value)+'</label>').join('')+'</div></fieldset>';
+function documentFields(attachment = false, includeTitle = true, item = {}) {
+    const tags = (label,name,options,selected = [])=>'<fieldset><legend>'+t(label)+'</legend><div class="document-tags">'+options.map(value=>
+        '<label><input type="checkbox" name="'+name+'[]" value="'+esc(value)+'" '+(selected.includes(value)?'checked':'')+'>'+t(value)+'</label>').join('')+'</div></fieldset>';
     const fields = '<div class="grid-form">'
         +(attachment?field('Document file','document','','file','accept="'+documentFileTypes+'"'):'')
-        +field('Document title','document_title','','text','maxlength="255" '+(attachment?'':'required'))
-        +field('Author','document_author','','text','maxlength="255" list="known-authors"')
-        +field('Year of writing','document_year','','text','inputmode="numeric" pattern="[0-9]{4}"')
-        +chanterFields('',false,'Chanted by','document_chanted_by')
-        +'<label>'+t('Chant text')+'<textarea name="document_text" maxlength="100000"></textarea></label>'
-        +tags('Modes','document_modes',modes)+tags('Occasions','document_occasions',occasions)+'</div>';
+        +(includeTitle?field('Document title','document_title',item.title ?? '','text','maxlength="255" '+(attachment?'':'required')):'')
+        +field('Author','document_author',item.author ?? '','text','maxlength="255" list="known-authors"')
+        +field('Year of writing','document_year',item.writing_year ?? '','text','inputmode="numeric" pattern="[0-9]{4}"')
+        +chanterFields(item.chanted_by ?? '',false,'Chanted by','document_chanted_by')
+        +'<label>'+t('Chant text')+'<textarea name="document_text" maxlength="100000">'+esc(item.text ?? '')+'</textarea></label>'
+        +tags('Modes','document_modes',modes,item.modes)+tags('Occasions','document_occasions',occasions,item.occasions)+'</div>';
     return attachment?'<details class="document-attachment"><summary>'+t('Attach a document (optional)')+'</summary>'
         +'<p class="caption">'+t('Blank document details can inherit the track title, credits, modes, and occasions.')+'</p>'+fields+'</details>':fields;
+}
+
+function documentEditButton(item) {
+    return button('Edit document','edit-document',false,'data-id="'+item.id+'"');
+}
+
+async function editDocument(id) {
+    const {data} = await api('/documents?document_id='+id);
+    const item = data[0];
+    if (!item) return;
+    modal('Edit document',form('edit-document',
+        documentFields(false,true,item)+chanterSuggestions()+authorSuggestions()
+        +'<div class="document-attachment document-details">'+documentLinkedRecordings(item)+'</div>'
+        +(session.user.upload_blocked?'':documentTrackPicker()),
+        'Save','data-id="'+id+'"'));
 }
 
 function documentUploadDialog() {
@@ -570,6 +772,101 @@ function documentUploadDialog() {
         input.files = files;
         input.dispatchEvent(new Event('change',{bubbles:true}));
     });
+}
+
+function documentFolderDialog() {
+    if (session.user.upload_blocked) {
+        modal('Upload document folder',t('Uploads are suspended.'));
+        return;
+    }
+    modal('Upload document folder',form('upload-document-folder',
+        '<label class="album-picker quiet">'+icon('drive_folder_upload')+t('Choose a folder')
+        +'<input type="file" data-document-folder webkitdirectory multiple aria-label="'+t('Choose a folder')+'"></label>'
+        +'<p class="caption" data-folder-summary role="status">'+t('Choose a folder containing supported documents.')+'</p>'
+        +'<div class="document-attachment" data-folder-documents></div>'
+        +'<details class="document-attachment"><summary>'+t('Shared document details')+'</summary>'
+        +documentFields(false,false)+chanterSuggestions()+authorSuggestions()+'</details>','Submit'));
+    const folderForm = $('dialog-body').querySelector('[data-form=upload-document-folder]');
+    const picker = folderForm.querySelector('[data-document-folder]');
+    const submit = folderForm.querySelector('button:not([type])');
+    submit.disabled = true;
+    picker.addEventListener('change',()=>{
+        const extensions = new Set(documentFileTypes.split(','));
+        const files = [...picker.files].filter(file=>extensions.has(file.name.slice(file.name.lastIndexOf('.')).toLowerCase()))
+            .sort((left,right)=>left.webkitRelativePath.localeCompare(right.webkitRelativePath,undefined,{numeric:true}));
+        folderForm.documentFiles = files;
+        const ignored = picker.files.length-files.length;
+        folderForm.querySelector('[data-folder-summary]').textContent = files.length
+            ?files.length+' · '+t('Chant Documents')+(ignored?' · '+ignored+' '+t('unsupported files skipped'):'')
+            :t('No supported documents found in this folder.');
+        folderForm.querySelector('[data-folder-documents]').innerHTML = files.map(file=>'<div class="album-track grid-form">'
+            +'<strong class="album-track-head">'+esc(file.webkitRelativePath||file.name)+'</strong>'
+            +field('Document title','',file.name.replace(/\.[^.]+$/,'').slice(0,255),'text','required maxlength="255" data-folder-document-title')
+            +'<p class="caption" data-folder-document-status role="status"></p></div>').join('');
+        submit.disabled = !files.length;
+    });
+}
+
+async function submitDocumentFolder(form,values) {
+    const picker = form.querySelector('[data-document-folder]');
+    const progress = form.querySelector('.form-upload-progress');
+    const summary = form.querySelector('[data-folder-summary]');
+    const rows = [...form.querySelectorAll('.album-track')];
+    const pending = form.documentFiles.map((file,index)=>({file,row:rows[index]}))
+        .filter(({row})=>!row.dataset.finished);
+    let uploaded = 0;
+    let duplicates = 0;
+    let failed = 0;
+    const issues = [];
+    picker.disabled = true;
+    progress.hidden = false;
+    setFormUploadProgress(progress,0);
+    try {
+        await withBackgroundUpload(async()=>{
+            for (const [index,{file,row}] of pending.entries()) {
+                const title = row.querySelector('[data-folder-document-title]');
+                const status = row.querySelector('[data-folder-document-status]');
+                const payload = new FormData();
+                for (const [key,value] of values) if (key) payload.append(key,value);
+                payload.set('document',file);
+                payload.set('document_title',title.value.trim());
+                status.className = 'caption';
+                status.textContent = t('Upload')+' · '+file.name;
+                try {
+                    await api('/documents',payload,{background:true,uploadProgress:fraction=>
+                        setFormUploadProgress(progress,(index+fraction)/pending.length)});
+                    status.textContent = t('Uploaded');
+                    uploaded++;
+                    row.dataset.finished = 'true';
+                    title.readOnly = true;
+                } catch (error) {
+                    await offerDuplicateRestore(error);
+                    status.className = 'inline-error';
+                    const issue = uploadIssue(error,file.webkitRelativePath || file.name);
+                    issues.push(issue);
+                    status.textContent = issue;
+                    if (error.restorePath || error.fields?.document?.includes('This document file has already been uploaded.')) {
+                        duplicates++;
+                        row.dataset.finished = 'true';
+                        title.readOnly = true;
+                    } else failed++;
+                }
+                setFormUploadProgress(progress,(index+1)/pending.length);
+            }
+        });
+    } catch (error) {
+        issues.push(uploadIssue(error));
+    } finally {
+        picker.disabled = false;
+        progress.hidden = true;
+    }
+    const result = [
+        uploaded+' '+t('documents uploaded'), duplicates?duplicates+' '+t('duplicates skipped'):'',
+        failed?failed+' '+t('uploads failed'):'',
+    ].filter(Boolean).join(' · ');
+    summary.textContent = result;
+    finishUpload(form,t('Uploads finished')+' · '+result,issues);
+    if (uploaded) await refreshDocuments();
 }
 
 function documentTrackPicker(required = false) {
@@ -644,6 +941,7 @@ async function findRecordingDocument(control) {
     const params = new URLSearchParams(title?{title}:{});
     control.disabled = true;
     try {
+        if (!session.admin) params.set('mine','1');
         const {data} = await api('/documents?'+params);
         const choice = picker.querySelector('[data-document-choice]');
         picker.documents = new Map(data.map(item=>[String(item.id),item]));
@@ -675,10 +973,15 @@ function documentDetails(item) {
         ['Author',item.author], ['Year of writing',item.writing_year], ['Chanted by',item.chanted_by],
         ['Modes',item.modes.map(t).join(', ')], ['Occasions',item.occasions.map(t).join(', ')],
         ['Chant text',item.text],
-    ].filter(([,value])=>value).map(([label,value])=>'<dt>'+t(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
+        ['Downloads',String(Number(item.downloads))],
+    ];
+    return '<dl class="detail-list">'+detailList(details.map(([label,value])=>[label,esc(value)]))+'</dl>'+documentLinkedRecordings(item);
+}
+
+function documentLinkedRecordings(item) {
     const links = item.tracks.map(track=>'<li><a href="/chant/'+track.id+'">'+esc(track.title+' · '+track.chanter)+'</a> '
         +recordingPlayButton(track)+'</li>').join('');
-    return (details?'<dl>'+details+'</dl>':'')+(links?'<h3>'+t('Linked recordings')+'</h3><ul>'+links+'</ul>':'');
+    return links?'<h3>'+t('Linked recordings')+'</h3><ul>'+links+'</ul>':'';
 }
 
 async function documentsPage() {
@@ -687,9 +990,9 @@ async function documentsPage() {
     const allowUpload = session.user && !session.user.upload_blocked;
     const main = $('main');
     main.innerHTML = heading('Chant Documents')+'<div class="section-head"><h1 class="document-page-title">'+icon('description')+t('Chant Documents')+'</h1>'
-        +(allowUpload?button('Upload document','upload-document',true):'')+'</div>'
+        +(allowUpload?actions(button('Upload document','upload-document',true)+button('Upload document folder','upload-document-folder')):'')+'</div>'
         +form('search-documents',field('Document title','title',params.get('title') ?? '','search','maxlength="120"'),'Search')
-        +(params.has('chant_id')?nav('Browse all','/documents','quiet'):'')+'<div id="document-results" class="section"></div>';
+        +((params.has('chant_id')||params.has('document_id'))?nav('Browse all','/documents','quiet'):'')+'<div id="document-results" class="section"></div>';
     await renderDocuments($('document-results'),params,page=>{
         const next = new URLSearchParams(params);
         next.set('page',page);
@@ -710,6 +1013,7 @@ async function ownDocuments() {
 
 async function refreshDocuments() {
     if (location.pathname === '/documents') await documentsPage();
+    else if (location.pathname === '/') await homeCollections();
     else await ownDocuments();
 }
 
@@ -722,17 +1026,18 @@ async function renderDocuments(results,params,pagePath) {
         +'<details><summary><strong>'+esc(item.title)+'</strong>'
         +(!item.published_at?' <span class="caption">· '+t('Pending approval')+'</span>':'')+'</summary>'
         +'<div class="document-details">'+documentDetails(item)+'</div></details>'
-        +actions((item.tracks.length===1?recordingPlayButton(item.tracks[0]):
+        +'<div class="row-action compact-detail-actions">'+(item.tracks.length===1?recordingPlayButton(item.tracks[0]):
             item.tracks.length>1?button('Play','document-play-options'):'')
         +documentPreviewLink(item)
         +'<a class="quiet" href="'+downloadUrl('documents',item.id)+'">'+icon('download')+t('Download')+'</a>'
         +((session.admin || session.user?.id===item.user_id)&&allowUpload
             ?button('Link recording','link-document',false,'data-id="'+item.id+'"'):'')
         +(session.admin || session.user?.id===item.user_id
-            ?button('Delete document','delete-document',false,'data-id="'+item.id+'" data-title="'+esc(item.title)+'"'):'')
-        +(session.admin&&!item.published_at?button('Approve','approve-document',false,'data-id="'+item.id+'"'):''))
-        +'</article>').join('')+actions((current_page>1?pagination(current_page-1,'Previous'):'')
+            ?documentEditButton(item)+button('Delete document','delete-document',false,'data-id="'+item.id+'" data-title="'+esc(item.title)+'"'):'')
+        +(session.admin&&!item.published_at?button('Approve','approve-document',false,'data-id="'+item.id+'"'):'')
+        +'</div></article>').join('')+actions((current_page>1?pagination(current_page-1,'Previous'):'')
         +(current_page<last_page?pagination(current_page+1,'Next'):'')):'<p>'+t('No chant documents found.')+'</p>';
+    compactDetailActions(results);
 }
 
 function showDocumentHover(entry) {
@@ -745,25 +1050,23 @@ function showDocumentHover(entry) {
 }
 
 async function records(options) {
+    if (location.pathname==='/') return homeCollections();
     const box = $('records');
     if (!box) return;
     box.recordOptions = options;
     const request = ++tableRequest;
     const data = await api('/chants?'+new URLSearchParams(options));
     if (request !== tableRequest || !box.isConnected) return;
-    const homeTable = location.pathname==='/';
-    const columns = homeTable?[['Title','title'],['Rating','rating'],['Actions']]:
-        [['Title','title'],['Chanter'],['Occasion'],['Mode'],['Date','recorded'],['Uploader'],['Rating','rating'],['Downloads','downloads'],['Published date','published_at'],['Actions']];
-    box.homeRecords = homeTable?new Map(data.data.map(item=>[String(item.id),item])):null;
-    box.innerHTML = '<div class="table-wrap"><table class="highlight'+(homeTable?' today-table':'')+'"><thead><tr>'+columns.map(([label,key])=>'<th>'
+    const columns = [['Title','title'],['Chanter'],['Occasion'],['Mode'],['Date','recorded'],['Uploader'],['Rating','rating'],['Downloads','downloads'],['Published date','published_at'],['Actions']];
+    box.innerHTML = '<div class="table-wrap"><table class="highlight"><thead><tr>'+columns.map(([label,key])=>'<th>'
         +(key?'<button data-sort="'+key+'">'+t(label)+(options.sort===key?(options.direction==='asc'?' ↑':' ↓'):'')+'</button>':t(label))+'</th>').join('')
-        +'</tr></thead><tbody>'+(data.data.length?data.data.map(item=>homeTable?todayRecordRow(item):'<tr><td><button class="text-button" data-action="chant" data-id="'+item.id+'">'+esc(item.title)+'</button></td><td>'+esc(item.chanter)
+        +'</tr></thead><tbody>'+(data.data.length?data.data.map(item=>'<tr><td><button class="text-button" data-action="chant" data-id="'+item.id+'">'+esc(item.title)+'</button></td><td>'+esc(item.chanter)
         +'</td><td>'+esc(tagLabel(item,'occasion','additional_occasions'))+'</td><td>'+esc(tagLabel(item,'mode','additional_modes'))+'</td><td>'+esc(item.recorded)+'</td><td>'+recordUploader(item)
         +'</td><td data-rating-score="chant-'+item.id+'">'+formatRating(item.rating)+'</td><td>'+item.downloads+'</td><td>'+esc(item.published_at?.slice(0,10))+'</td><td>'+catalogPlayButton(item)+'</td></tr>').join('')
         :'<tr><td colspan="'+columns.length+'" class="empty">'+t('No recordings found.')+'</td></tr>')+'</tbody></table></div>'
         +(data.last_page>1?'<div class="pages">'+(data.current_page>1?'<button class="quiet" data-page="'+(data.current_page-1)+'">'+t('Previous')+'</button>':'')
         +data.current_page+' / '+data.last_page+(data.current_page<data.last_page?'<button class="quiet" data-page="'+(data.current_page+1)+'">'+t('Next')+'</button>':'')+'</div>':'');
-    if (!homeTable) enableStackedTable(box.querySelector('table'));
+    enableStackedTable(box.querySelector('table'));
     box.onclick = event => {
         const {sort,page} = event.target.dataset;
         if (sort) run(()=>records({...options,sort,direction:options.sort===sort&&options.direction==='asc'?'desc':'asc',page:1}));
@@ -778,15 +1081,6 @@ function recordingPlayButton(item, checkAccess = false) {
 
 function catalogPlayButton(item) {
     return session.user || Number(item.public)?recordingPlayButton(item,!canAccessHomeRecording(item)):'';
-}
-
-function todayRecordRow(item) {
-    const id = 'data-id="'+item.id+'"';
-    return '<tr data-home-record="'+item.id+'"><th scope="row"><button type="button" class="text-button" data-action="chant" '+id+'>'
-        +esc(item.title)+'</button></th><td data-rating-score="chant-'+item.id+'">'+formatRating(item.rating)
-        +'</td><td><div class="today-actions">'+catalogPlayButton(item)
-        +(session.user?button('Download','home-download',false,id):'')
-        +(session.user?.id===item.user_id?ownEditButton(item,false,'Edit'):'')+'</div></td></tr>';
 }
 
 function recordUploader(item) {
@@ -842,14 +1136,18 @@ async function chant(id,detail = null) {
     hideCard();
     const {chant:item,playable,downloadable,grant,my_rating,people = []} = detail ?? await api('/chants/'+id);
     const own = session.user?.id===item.user_id;
-    modal(item.title,'<p class="caption">'+esc(item.chanter)+' · '+esc(tagLabel(item,'occasion','additional_occasions'))+' · '+esc(tagLabel(item,'mode','additional_modes'))+' · '+esc(item.recorded)+' · '+t(item.public?'Public':'Private')+'</p>'
+    const details = detailList([
+        ['Chanter',esc(item.chanter)], ['Author',esc(item.author)], ['Occasion',esc(tagLabel(item,'occasion','additional_occasions'))],
+        ['Mode',esc(tagLabel(item,'mode','additional_modes'))], ['Date',esc(item.recorded)],
+        ['Visibility',t(item.public?'Public':'Private')], ['Downloads',String(item.downloads)],
+    ]);
+    modal(item.title,'<dl class="detail-list">'+details+'</dl>'
         +(item.description?'<p class="recording-description">'+esc(item.description)+'</p>':'')
-        +(item.author?'<p class="caption">'+t('Author')+' · '+esc(item.author)+'</p>':'')
-        +actions(people.filter(person=>person.image_url||person.bio_en||person.bio_el).map(person=>
+        +actions(people.filter(person=>person.kind==='chanter'||person.image_url||person.bio_en||person.bio_el).map(person=>
             '<button type="button" class="quiet" '+personAttributes({...person,recording:item.id})+'>'
                 +icon('person_outline')+esc(person.name)+'</button>').join(''))
-        +'<p>'+ratingSummary('chant',id,item)+' · '+item.downloads+' '+t('Downloads')+'</p>'
-        +actions((playable?button(playing?.id===item.id&&!$('audio').paused?'Pause':'Play','play',true,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):'')
+        +'<p>'+ratingSummary('chant',id,item)+'</p>'
+        +'<div class="row-action compact-detail-actions">'+(playable?button(playing?.id===item.id&&!$('audio').paused?'Pause':'Play','play',true,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):'')
         +(session.user?(downloadable?'<a class="quiet" href="'+downloadUrl('chants',id)+'" data-action="recording-download" data-id="'+id+'">'+icon('download')+t('Download')+'</a>'
         :grant?'<span>'+t(grant==='pending'?'Download request pending':'Download request denied')+'</span>':button('Request download','request',true,'data-id="'+id+'"'))
         :'')+(session.admin?button('Edit recording','edit',false,'data-recording="'+esc(JSON.stringify(item))+'"'):own?ownEditButton(item,true):'')
@@ -857,8 +1155,8 @@ async function chant(id,detail = null) {
         +(session.admin?adminRecordingExtras(item):'')
         +(playable?nav('Chant Documents','/documents?chant_id='+id,'quiet'):'')
         +(item.album_id?nav('View album','/album/'+item.album_id,'quiet'):'')
-        +(session.user?button('Suggest changes','suggest',false,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):''))
-        +(session.user&&!own?'<div class="panel">'+ratings('chant',id,my_rating)+'</div>':''));
+        +(session.user?button('Suggest changes','suggest',false,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):'')
+        +'</div>'+(session.user&&!own?'<div class="panel">'+ratings('chant',id,my_rating)+'</div>':''));
 }
 
 function adminRecordingExtras(item) {
@@ -932,10 +1230,12 @@ async function profile(id) {
     const showUploads = !own&&!session.admin;
     $('main').innerHTML = heading('Profile')+'<section id="profile-summary" class="panel"></section><div id="activity"></div>'
         +(own?'<section class="section"><div class="section-head"><h2>'+t('Your documents')+'</h2>'
-            +(!session.user.upload_blocked?button('Upload document','upload-document',true):'')
+            +(!session.user.upload_blocked?actions(button('Upload document','upload-document',true)+button('Upload document folder','upload-document-folder')):'')
             +'</div><div id="owner-documents"></div></section>':'')
+        +(own?'<section class="panel"><h2>'+t('Chanters you follow')+'</h2><div id="followed-chanters"></div></section>':'')
         +(showUploads?'<section class="section"><h2>'+t('Uploads')+'</h2><div id="records"></div></section>':'')
         +(!own&&session.admin?nav('View uploads in dashboard','/admin?uploader='+encodeURIComponent(id),'quiet'):'');
+    if (own) renderFollowedChanters();
     await Promise.all([profileSummary(id),own?Promise.all([profileActivity(approvalRecord()),ownDocuments()]):showUploads?records({user:id}):undefined]);
 }
 
@@ -1124,12 +1424,14 @@ async function loadDeletedRecordings(search,focusRecord = null) {
             {label:'Deleted by',value:item=>[item.deleter,item.deleter_surname].filter(Boolean).join(' ')},
             {label:'Deleted at',value:item=>item.deleted_at,cell:item=>lastAdminEdit(item.deleted_at)},
         ];
+        const restoreStatus = {label:'Status',value:item=>
+            item.restore_requested_at || Number(item.duplicate_restore_count)?t('Restore requested'):'—'};
         mountAdminTable(container.id,'Deleted recordings',[
-            ...columns,{label:'Status',value:item=>item.restore_requested_at?t('Restore requested'):'—'},
+            ...columns,restoreStatus,
             {label:'Actions',cell:item=>button('Restore recording','restore-recording',false,'data-id="'+item.id+'"')},
         ],recordings,'No deleted recordings found.',focusRecord);
         mountAdminTable('admin-deleted-documents','Deleted documents',[
-            ...columns,{label:'Actions',cell:item=>documentPreviewLink(item,true)+button('Restore document','restore-document',false,'data-id="'+item.id+'"')},
+            ...columns,restoreStatus,{label:'Actions',cell:item=>documentPreviewLink(item,true)+button('Restore document','restore-document',false,'data-id="'+item.id+'"')},
         ],documents,'No deleted documents found.');
         highlightApprovalRecord(container,focusRecord);
     } catch (error) {
@@ -1540,8 +1842,11 @@ async function showNotifications(archive = false,page = 1) {
     updateNotificationCount();
     const data = archive?await api('/notifications/archive?page='+page):{data:session.notifications,current_page:1,last_page:1};
     if (archive && page>data.last_page) return showNotifications(true,data.last_page);
-    const tabs = actions(button('Notifications','notifications',!archive,'aria-pressed="'+(!archive)+'"')
-        +button('Archive','notification-archive',archive,'aria-pressed="'+archive+'"'));
+    const toolbar = '<div class="notification-toolbar" role="group" aria-label="'+esc(t('Notifications'))+'">'
+        +button('Notifications','notifications',!archive,'aria-pressed="'+(!archive)+'"')
+        +button('Archive','notification-archive',archive,'aria-pressed="'+archive+'"')
+        +(!archive?button('Archive approved','archive-approved')+button('Archive all','archive-all')
+            +(data.data.length?button('Mark all as read','read'):''):'')+'</div>';
     const items = data.data.map(note=>{
         const link = note.data.link?.startsWith('/chant/')?
             button('Open recording','chant',false,'data-id="'+Number(note.data.link.split('/').pop())+'"'):
@@ -1556,8 +1861,8 @@ async function showNotifications(archive = false,page = 1) {
         +'<span>'+data.current_page+' / '+data.last_page+'</span>'
         +button('Next','notification-archive',false,'data-page="'+(data.current_page+1)+'" '+(data.current_page===data.last_page?'disabled':''))
         +'</div>':'';
-    modal(archive?'Archive':'Notifications',tabs+(items||'<p class="caption">'+t(archive?'No archived notifications.':'No notifications.')+'</p>')
-        +pager+(!archive&&items?button('Mark all as read','read'):''));
+    modal(archive?'Archive':'Notifications',toolbar+'<div class="notification-list" tabindex="0">'
+        +(items||'<p class="caption">'+t(archive?'No archived notifications.':'No notifications.')+'</p>')+pager+'</div>');
 }
 
 async function loadUploadAlbums(form) {
@@ -1818,11 +2123,12 @@ async function submitAlbum(form,values) {
     const batch = uploadToken();
     let uploaded = 0;
     let expected = pending.length;
-    let failed = false;
+    let failed = 0;
     let duplicates = 0;
+    const issues = [];
     return withBackgroundUpload(async()=>{
         const updateProgress = (current = 0)=>{
-            const fraction = (uploaded + duplicates + current)/Math.max(1,expected);
+            const fraction = (uploaded + duplicates + failed + current)/Math.max(1,expected);
             setFormUploadProgress(progress,fraction);
         };
         pickers.forEach(picker=>{picker.disabled = true;});
@@ -1871,43 +2177,45 @@ async function submitAlbum(form,values) {
                         form.elements.recorded.readOnly = true;
                     }
                 } catch (error) {
-                    if (error.fields?.audio?.includes(duplicateAudioMessage)) {
+                    await offerDuplicateRestore(error);
+                    issues.push(uploadIssue(error,track.file.name));
+                    if (error.fields?.audio?.includes(duplicateAudioMessage) || (error.fields?.audio && error.restorePath)) {
                         queued.duplicate = true;
                         duplicates++;
                         updateProgress();
                         const notice = document.createElement('p');
                         notice.className = 'inline-error';
-                        notice.textContent = t(duplicateAudioMessage);
+                        notice.textContent = error.restorePath?error.message:t(duplicateAudioMessage);
                         row.append(notice);
                         continue;
                     }
-                    failed = true;
+                    failed++;
                     updateProgress();
-                    if (form.isConnected && $('dialog').open) showRecordingErrors(form,error,row);
-                    else toast(t('Upload failed')+' · '+track.file.name+' · '+error.message);
-                    break;
                 } finally {
                     state.active = null;
                     if (!queued.complete) remove.disabled = false;
                 }
             }
             if (uploaded) {
-                await api('/albums/'+state.id+'/upload-complete',{batch,expected},{background:true});
-                const summary = uploaded+' / '+expected+' '+t('tracks uploaded')
-                    +(duplicates?' · '+duplicates+' '+t('duplicates skipped'):'');
-                status.textContent = summary;
-                toast(t('Uploads finished')+' · '+summary);
-            } else if (duplicates) {
-                status.textContent = duplicates+' '+t('duplicates skipped');
-                toast(status.textContent);
-            } else if (failed && form.isConnected && $('dialog').open) {
-                toast(t('Upload failed')+' · 0 / '+expected+' '+t('tracks uploaded'));
+                try {
+                    await api('/albums/'+state.id+'/upload-complete',{batch,expected},{background:true});
+                } catch (error) {
+                    issues.push(uploadIssue(error));
+                }
             }
+        } catch (error) {
+            issues.push(uploadIssue(error));
         } finally {
             pickers.forEach(picker=>{picker.disabled = false;});
             progress.hidden = true;
         }
-        if (!failed && !duplicates && state.id && form.isConnected && $('dialog').open) await go('/album/'+state.id);
+        const summary = uploaded+' / '+expected+' '+t('tracks uploaded')
+            +(duplicates?' · '+duplicates+' '+t('duplicates skipped'):'')
+            +(failed?' · '+failed+' '+t('uploads failed'):'');
+        status.textContent = summary;
+        const openAlbum = !issues.length && state.id && form.isConnected && $('dialog').open;
+        finishUpload(form,t('Uploads finished')+' · '+summary,issues);
+        if (openAlbum) await go('/album/'+state.id);
         else await profileActivity();
     });
 }
@@ -2053,6 +2361,16 @@ function setFormUploadProgress(panel,fraction) {
     }
 }
 
+async function offerDuplicateRestore(error) {
+    if (!error.restorePath || !window.confirm(error.message+'\n\n'+t('Ask an admin to restore this file?'))) return;
+    await run(async()=>{
+        const {available,link} = await api(error.restorePath,{});
+        if (available) {
+            if (window.confirm(t('The file has already been restored. Open it now?'))) await go(link);
+        } else toast(t('Restore request sent.'));
+    });
+}
+
 async function submitUpload(form,values,path = '/chants',onComplete = ()=>Promise.all([profileActivity(),ownDocuments()])) {
     clearRecordingErrors(form);
     const progress = form.querySelector('.form-upload-progress');
@@ -2065,12 +2383,12 @@ async function submitUpload(form,values,path = '/chants',onComplete = ()=>Promis
                     setFormUploadProgress(progress,value);
                 }});
             } catch (error) {
-                if (form.isConnected && $('dialog').open) showRecordingErrors(form,error);
-                else toast(t('Upload failed')+' · '+error.message);
+                await offerDuplicateRestore(error);
+                const file = values.get(path==='/documents'?'document':'audio');
+                finishUpload(form,t('Upload failed'),[uploadIssue(error,file?.name)]);
                 return;
             }
-            if (form.isConnected && $('dialog').open) $('dialog').close();
-            toast(t('Uploads finished')+' · '+t('Submitted for review.'));
+            finishUpload(form,t('Uploads finished')+' · '+t('Submitted for review.'));
             await onComplete();
         });
     } finally {
@@ -2246,6 +2564,8 @@ document.addEventListener('click', event => {
             case 'settings': await settings(); break;
             case 'upload': uploadDialog(); break;
             case 'upload-document': documentUploadDialog(); break;
+            case 'upload-document-folder': documentFolderDialog(); break;
+            case 'edit-document': await editDocument(id); break;
             case 'link-document':
                 modal('Link recording',form('link-document',documentTrackPicker(true),'Save','data-id="'+id+'"'));
                 break;
@@ -2402,16 +2722,17 @@ document.addEventListener('click', event => {
             case 'edit': {
                 const fromRecording = Boolean(control.dataset.recording);
                 const item = fromRecording?JSON.parse(control.dataset.recording):adminRecords.find(record=>record.id===Number(id));
-                modal('Edit recording',form('edit',metadata(item)+(location.pathname==='/admin'?recordingDocumentPicker(item.id):''),'Save','data-id="'+item.id+'" data-return="'+fromRecording+'"'));
+                modal('Edit recording',form('edit',metadata(item)+recordingDocumentPicker(item.id),'Save','data-id="'+item.id+'" data-return="'+fromRecording+'"'));
                 break;
             }
             case 'edit-own': {
                 const item = JSON.parse(control.dataset.recording);
-                modal('Edit recording',form('edit-own',metadata(item),'Save','data-id="'+item.id+'" data-return="'+control.dataset.return+'"'));
+                modal('Edit recording',form('edit-own',metadata(item)+recordingDocumentPicker(item.id),'Save','data-id="'+item.id+'" data-return="'+control.dataset.return+'"'));
                 break;
             }
             case 'edit-user': editUserName(adminUsers.find(user=>user.id===Number(id))); break;
             case 'person-details': personDetails(JSON.parse(control.dataset.person)); break;
+            case 'follow-chanter': await toggleChanterFollow(control); break;
             case 'edit-name-links': editRecordingNameLinks(control.dataset.kind,control.dataset.name); break;
             case 'edit-recording-name': editRecordingName(control.dataset.kind,control.dataset.name,control.dataset.count); break;
             case 'split-audio': await splitAudioDialog(id); break;
@@ -2431,6 +2752,20 @@ document.addEventListener('click', event => {
             case 'download': await api('/downloads/'+id,{approve:control.dataset.approve==='true'}); toast(t('Approval response saved.')); await profileActivity(); break;
             case 'notifications': await showNotifications(); break;
             case 'notification-archive': await showNotifications(true,Number(control.dataset.page||1)); break;
+            case 'archive-approved':
+            case 'archive-all':
+                control.disabled = true;
+                try {
+                    const {archived} = await api('/notifications/'+action,{});
+                    await showNotifications();
+                    const approvedOnly = action==='archive-approved';
+                    toast(t(approvedOnly
+                        ?archived?'Approval notifications archived.':'No approval notifications to archive.'
+                        :archived?'All notifications archived.':'No notifications to archive.'));
+                } finally {
+                    control.disabled = false;
+                }
+                break;
             case 'archive-notification':
             case 'restore-notification':
                 control.disabled = true;
@@ -2506,7 +2841,8 @@ document.addEventListener('submit', event => {
                 if (page==='chant') await chant(profileId);
                 if (page==='documents') await documentsPage();
                 if (page==='album') await albumPage(profileId);
-                if (!page || page==='library' || page==='search') {
+                if (!page) return render();
+                if (page==='library' || page==='search') {
                     const options = $('records')?.recordOptions;
                     if (options) await records(options);
                 }
@@ -2554,6 +2890,12 @@ document.addEventListener('submit', event => {
                 return go('/documents?'+params);
             }
             case 'upload-document': return submitUpload(target,values,'/documents',refreshDocuments);
+            case 'upload-document-folder': return submitDocumentFolder(target,values);
+            case 'edit-document':
+                await api('/documents/'+id+'/edit',values);
+                if (target.isConnected) $('dialog').close();
+                toast(t('Saved.'));
+                return refreshDocuments();
             case 'link-document':
                 await api('/documents/'+id+'/link',{chant_id:data.chant_id});
                 $('dialog').close();
@@ -2671,8 +3013,8 @@ function todayRecordDetails(anchor) {
         ['Downloads',String(item.downloads)],
         ['Published date',esc(item.published_at?.slice(0,10))],
     ];
-    const fields = details.filter(([,value])=>value&&value!=='undefined').map(([label,value])=>'<dt>'+t(label)+'</dt><dd>'+value+'</dd>').join('');
-    showHoverCard(row.querySelector('[data-action=chant]'),'<strong>'+esc(item.title)+'</strong><dl>'+fields+'</dl>','record-hover');
+    showHoverCard(row.querySelector('[data-action=chant]'),'<strong>'+esc(item.title)+'</strong><dl class="detail-list">'
+        +detailList(details)+'</dl>','record-hover');
 }
 
 document.addEventListener('pointerover', event=>{
@@ -2749,7 +3091,7 @@ for(const event of ['play','pause','ended']) $('audio').addEventListener(event,(
         control.querySelector('.button-icon').textContent = paused?'play_arrow':'pause';
         const label = t(paused?'Play':'Pause');
         control.querySelector('span:last-child').textContent = label;
-        if (control.closest('.admin-recording-actions')) control.title = label;
+        if (control.closest('.admin-recording-actions, .compact-detail-actions')) control.title = label;
     });
 });
 window.addEventListener('popstate',()=>{ $('dialog').close(); run(render); });

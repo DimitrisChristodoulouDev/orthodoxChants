@@ -40,6 +40,7 @@ Route::prefix('api/v1')->controller(Library::class)->group(function (): void {
         Route::post('/chants', 'upload');
         Route::get('/documents/tracks', 'documentTracks');
         Route::post('/documents', 'uploadDocument');
+        Route::post('/documents/{id}/edit', 'updateDocument')->whereNumber('id');
         Route::post('/documents/{id}/link', 'linkDocument')->whereNumber('id');
         Route::post('/documents/{id}/delete', 'deleteDocument')->whereNumber('id');
         Route::post('/admin/documents/{id}/approve', 'approveDocument')->whereNumber('id');
@@ -48,15 +49,20 @@ Route::prefix('api/v1')->controller(Library::class)->group(function (): void {
         Route::get('/chants/{id}/download', 'download')->name('chants.download');
         Route::post('/chants/{id}/request', 'requestDownload');
         Route::post('/downloads/{id}', 'decideDownload');
+        Route::post('/chanter-follows', 'followChanter');
         Route::post('/follow/{id}', 'follow');
         Route::post('/ratings/{kind}/{id}', 'rate');
         Route::post('/notifications/read', 'readNotifications');
         Route::get('/notifications/archive', 'notificationArchive');
+        Route::post('/notifications/archive-all', 'archiveAllNotifications');
+        Route::post('/notifications/archive-approved', 'archiveApprovedNotifications');
         Route::post('/notifications/{id}/archive', 'setNotificationArchived')->whereUuid('id');
         Route::post('/chants/{id}/revision', 'decideRevision');
         Route::post('/chants/{id}/edit', 'updateOwnChant')->whereNumber('id');
         Route::post('/albums/{id}/upload-complete', 'completeAlbumUpload')->whereNumber('id');
         Route::post('/chants/{id}/delete', 'deleteRecording')->whereNumber('id');
+        Route::post('/deleted-duplicates/{kind}/{id}/request', 'requestDuplicateRestore')
+            ->whereIn('kind', ['audio', 'document'])->whereNumber('id')->middleware('signed:relative')->name('duplicates.restore-request');
         Route::post('/chants/{id}/restore-request', 'requestRecordingRestore')->whereNumber('id');
         Route::post('/chants/{id}/suggestion', 'suggestEdit')->whereNumber('id')->middleware('throttle:5,1');
         Route::get('/admin', 'dashboard');

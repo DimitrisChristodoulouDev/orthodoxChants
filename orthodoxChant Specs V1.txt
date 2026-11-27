@@ -1,0 +1,56 @@
+Create a Website
+Title: Orthodox Chants
+Description: An audio library with greek othodox chants, organized and easy to search for any chant
+Environment: Laravel Framework(prefer API endpoints)
+-------------------------------------------------------------------------------------------------------
+Use Breadcrumbs
+Theme: Use material CSS
+Fully Responsive, to use on a PC, or mobile phone
+-------------------------
+1)Layout
+On the home page, show pictures of the most known chanters like Thrasyvoulos Stanitsas, Panagiotis Neochoritis and others
+Show an "Explore the library button"
+Show a "Today's uploads" table. When hovering on the uploader, show a small popup card with details like likes, # of uploads, rating, a link to a full profile page, showing
+in a sortable table all the upload of the specific user.
+
+2)Procedures
+
+2.1)Sign in: Using Email OTP
+
+2.2)Admin
+Login with admin email, send OTP, and afterwards redirect to the admin Page, show a link to the actual page, so the admin can access the website as a normal user
+Has a Dashboard, to manage users and records
+Can block/ban a user(from uploading new records) for breaking Gdpr(through notification and email). Send email to the user to explain the problem. If the user complies then unblock him
+Can edit records, and the uploader must aproove
+
+2.3)Users
+Sign in with OTP Email
+After login, can download or upload chant records.
+Each user has a profile page with details, name, surname, age, experience on chanting, profile image(upload, edit). If the user is signed in, allow edit of profile page,
+including a settings part, to change email, notification settings(via email and/or notification).
+
+
+3)Upload Procedure
+Required fields: Title, Occasion(vesper, leiturgy, orthros, concert etc), Mode-dropdown list(A',B',C',D', plA',plB', Varys, plD'), Chanter(type hints), Date of recording(textfield
+can accept full date or just the year. Toggle Button to asssign private or public. After that, notificaion sent to admin to aproove the upload.
+Download Procedure
+User clicks on download, if record is public, download immidiately, if record is private, notify the uploader, and after accept, send link via email to the requesting user.
+If deny, then just notify via email and notification.
+
+4)Notifications
+Admin: when new record is uploaded, uploader aprooves changes made by the admin.
+
+5)Followers
+After login, user can follow an uploader, and notified after an upload, provide link to the record(new popyup window)
+
+6)Records: each record, can be viewed in a popup window, with a play/pause button(dont stop music after dismiss, show a persistent music player at the top.
+
+7)Reward system with stars: Users can rate/like the upload and the uploader
+
+8)Seperate Custom Search Page(new popup)
+Users can search records based on filters: Title, chanter, mode, year, occasion, rating. Table search results can be sorted bu date, ratings, downloads etc
+
+9) Page must be in Greek and English
+
+
+If you see any improvements to add, or remove, tell me so we can decide

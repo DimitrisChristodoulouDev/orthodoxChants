@@ -68,6 +68,44 @@ class ChantLibraryTest extends TestCase
         );
     }
 
+    public function test_chanter_followers_receive_one_email_when_a_public_recording_is_approved(): void
+    {
+        Storage::fake('local');
+        config(['chants.admin_email' => 'admin@example.test']);
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $uploader = User::factory()->create();
+        $follower = User::factory()->create(['notify_email' => false]);
+        $deliveries = [];
+        Event::listen(MessageSending::class, function (MessageSending $mail) use (&$deliveries, $follower): void {
+            if (str_starts_with($mail->message->getSubject(), 'New recording by a chanter') && $mail->message->getTo()[0]->getAddress() === $follower->email) {
+                $deliveries[] = $mail->message->getTextBody();
+            }
+        });
+        $this->postJson('/api/v1/chanter-follows', ['name' => 'ΘΡΑΣΥΒΟΥΛΟΣ ΣΤΑΝΙΤΣΑΣ', 'follow' => true])->assertUnauthorized();
+        $this->actingAs($follower)->postJson('/api/v1/chanter-follows', [
+            'name' => 'ΘΡΑΣΥΒΟΥΛΟΣ ΣΤΑΝΙΤΣΑΣ', 'follow' => true,
+        ])->assertOk();
+        $this->postJson('/api/v1/chanter-follows', ['name' => 'Second Chanter', 'follow' => true])->assertOk();
+        $this->getJson('/api/v1/session')->assertJsonCount(2, 'followed_chanters');
+        $payload = ['public' => true, 'chanter' => 'Θρασύβουλος Στανίτσας, Second Chanter'] + $this->metadata();
+        $id = $this->actingAs($uploader)->postJson('/api/v1/chants', ['audio' => $this->audio()] + $payload)
+            ->assertOk()->json('id');
+        $this->assertSame([], $deliveries);
+
+        $this->actingAs($admin)->postJson('/api/v1/admin/chants/'.$id, ['action' => 'publish'])->assertOk();
+        $this->assertCount(1, $deliveries);
+        $this->assertStringContainsString('/chant/'.$id, $deliveries[0]);
+
+        $this->actingAs($follower)->postJson('/api/v1/chanter-follows', [
+            'name' => 'Θρασύβουλος Στανίτσας', 'follow' => false,
+        ])->assertOk();
+        $this->postJson('/api/v1/chanter-follows', ['name' => 'Second Chanter', 'follow' => false])->assertOk();
+        $nextId = $this->actingAs($uploader)->postJson('/api/v1/chants', ['audio' => $this->audio()] + $payload)
+            ->assertOk()->json('id');
+        $this->actingAs($admin)->postJson('/api/v1/admin/chants/'.$nextId, ['action' => 'publish'])->assertOk();
+        $this->assertCount(1, $deliveries);
+    }
+
     public function test_guests_can_stream_published_public_recordings(): void
     {
         Storage::fake('local');
@@ -526,6 +564,35 @@ class ChantLibraryTest extends TestCase
         $this->getJson('/api/v1/session')->assertJsonPath('notifications.0.id', $id);
     }
 
+    public function test_archiving_approved_notifications_leaves_other_notices_and_accounts_untouched(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        foreach ([
+            [$owner, 'Upload approved / Η μεταφόρτωση εγκρίθηκε'],
+            [$owner, 'Chant document approved / Το έγγραφο εγκρίθηκε'],
+            [$owner, 'Download denied / Η λήψη απορρίφθηκε'],
+            [$other, 'Upload approved / Η μεταφόρτωση εγκρίθηκε'],
+        ] as [$recipient, $subject]) {
+            $recipient->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => 'chant-library',
+                'data' => ['subject' => $subject, 'message' => 'Update', 'link' => '/'],
+            ]);
+        }
+
+        $this->actingAs($owner)->postJson('/api/v1/notifications/archive-approved')->assertJsonPath('archived', 2);
+        $this->postJson('/api/v1/notifications/archive-approved')->assertJsonPath('archived', 0);
+        $this->getJson('/api/v1/session')->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('notifications.0.data.subject', 'Download denied / Η λήψη απορρίφθηκε');
+        $this->getJson('/api/v1/notifications/archive')->assertJsonCount(2, 'data');
+        $this->assertSame(2, $owner->notifications()->whereNotNull('read_at')->count());
+        $this->postJson('/api/v1/notifications/archive-all')->assertJsonPath('archived', 1);
+        $this->postJson('/api/v1/notifications/archive-all')->assertJsonPath('archived', 0);
+        $this->getJson('/api/v1/session')->assertJsonCount(0, 'notifications');
+        $this->getJson('/api/v1/notifications/archive')->assertJsonCount(3, 'data');
+        $this->actingAs($other)->getJson('/api/v1/notifications/archive')->assertJsonCount(0, 'data');
+    }
+
     public function test_album_batch_reports_once_to_both_recipients_and_supports_multiple_tags(): void
     {
         Storage::fake('local');
@@ -586,7 +653,7 @@ class ChantLibraryTest extends TestCase
         $uploader = User::factory()->create();
         $listener = User::factory()->create();
         $id = $this->actingAs($uploader)->postJson('/api/v1/chants', [
-            'title' => 'Εσπερινός Κυριακής', 'public' => true, 'audio' => $this->audio(),
+            'title' => 'Εσπερινός Κυριακής', 'public' => false, 'audio' => $this->audio('first.wav', 2600),
         ] + $this->metadata())->assertOk()->json('id');
         $path = DB::table('chants')->where('id', $id)->value('audio');
         $document = $this->postJson('/api/v1/documents', [
@@ -617,6 +684,22 @@ class ChantLibraryTest extends TestCase
         $this->actingAs($uploader)->postJson('/api/v1/chants/'.$id.'/restore-request')->assertOk();
         $this->postJson('/api/v1/chants/'.$id.'/restore-request')->assertOk();
 
+        $this->actingAs($listener);
+        $audioOffer = $this->postJson('/api/v1/chants', [
+            'audio' => $this->audio('renamed.wav', 2600),
+        ] + $this->metadata())->assertUnprocessable()
+            ->assertJsonPath('errors.audio.0', 'This audio file is in the deleted archive.')->json('restore_path');
+        $documentOffer = $this->postJson('/api/v1/documents', [
+            'document_title' => 'Duplicate title',
+            'document' => UploadedFile::fake()->createWithContent('renamed.txt', 'Chant text'),
+        ])->assertUnprocessable()->assertJsonPath('errors.document.0', 'This document file is in the deleted archive.')->json('restore_path');
+        $this->assertDatabaseCount('duplicate_restore_requests', 0);
+        $this->actingAs($uploader)->postJson('/api/v1'.$documentOffer)->assertForbidden();
+        $this->actingAs($listener)->postJson('/api/v1'.$audioOffer)->assertOk()->assertJsonPath('available', false);
+        $this->postJson('/api/v1'.$documentOffer)->assertOk()->assertJsonPath('available', false);
+        $this->postJson('/api/v1'.$documentOffer)->assertOk()->assertJsonPath('available', false);
+        $this->assertDatabaseCount('duplicate_restore_requests', 2);
+
         $this->actingAs($admin)->getJson('/api/v1/admin/deleted')->assertStatus(423);
         $this->postJson('/api/v1/admin/deleted/'.$id.'/restore')->assertStatus(423);
         $this->postJson($archiveUrl.'/restore')->assertStatus(423);
@@ -634,16 +717,25 @@ class ChantLibraryTest extends TestCase
         $this->postJson('/api/v1/admin/deleted/verify', ['code' => $code])->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->getJson('/api/v1/admin/deleted?search='.urlencode('κυριακ'))->assertJsonPath('recordings.0.id', $id)
-            ->assertJsonPath('documents.0.id', $document);
+            ->assertJsonPath('documents.0.id', $document)
+            ->assertJsonPath('recordings.0.duplicate_restore_count', 1)
+            ->assertJsonPath('documents.0.duplicate_restore_count', 1);
         $this->get($archiveUrl.'/preview')->assertOk();
         $this->postJson($archiveUrl.'/restore')->assertOk();
         $this->getJson('/api/v1/admin/deleted')->assertJsonCount(0, 'documents');
         $this->getJson('/api/v1/documents')->assertJsonCount(0, 'data.0.tracks')
-            ->assertJsonPath('data.0.published_at', null);
+            ->assertJsonStructure(['data' => [['published_at']]]);
         $this->getJson('/api/v1/admin/deleted?search=unrelated')->assertJsonCount(0, 'recordings');
         $this->postJson('/api/v1/admin/deleted/'.$id.'/restore')->assertOk();
-        $this->getJson('/api/v1/documents')->assertJsonPath('data.0.tracks.0.id', $id)
-            ->assertJsonPath('data.0.published_at', null);
+        $this->getJson('/api/v1/documents')->assertJsonPath('data.0.tracks.0.id', $id);
+        $this->assertDatabaseCount('duplicate_restore_requests', 0);
+        $this->actingAs($listener)->getJson('/api/v1/session')
+            ->assertJsonFragment(['link' => '/chant/'.$id])
+            ->assertJsonFragment(['link' => '/documents?document_id='.$document]);
+        $this->postJson('/api/v1'.$audioOffer)->assertOk()->assertJsonPath('available', true);
+        auth()->logout();
+        $this->getJson('/api/v1/documents?document_id='.$document)->assertJsonPath('data.0.id', $document);
+        $this->get($documentUrl.'/preview')->assertOk();
         $this->getJson('/api/v1/chants/'.$id.'/stream')->assertOk();
         Storage::assertExists($path);
     }
@@ -704,13 +796,20 @@ class ChantLibraryTest extends TestCase
         ])->assertOk()->json('id');
         $this->getJson('/api/v1/documents?mine=1')->assertJsonPath('data.0.id', $document)
             ->assertJsonPath('data.0.published_at', null)->assertJsonCount(0, 'data.0.tracks');
+        $this->postJson('/api/v1/documents/'.$document.'/edit', [
+            'document_title' => 'A Cherubic Hymn', 'document_modes' => ['A', 'plA'],
+            'document_occasions' => ['liturgy', 'agrypnia'], 'document_year' => '1820',
+            'document_chanted_by' => 'First Chanter, Second Chanter', 'document_text' => 'Edited hymn lyrics',
+            'document_author' => 'Composer', 'chant_id' => $track,
+        ])->assertOk();
         $this->postJson('/api/v1/documents/'.$document.'/link', ['chant_id' => $track])->assertOk();
-        $this->postJson('/api/v1/documents/'.$document.'/link', ['chant_id' => $track])->assertOk();
+        $this->getJson('/api/v1/documents?public_only=1&sort=recent')->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/documents?chant_id='.$track)->assertJsonCount(1, 'data.0.tracks')
             ->assertJsonPath('data.0.tracks.0.id', $track)
             ->assertJsonPath('data.0.modes', ['A', 'plA'])
             ->assertJsonPath('data.0.occasions', ['liturgy', 'agrypnia'])
-            ->assertJsonPath('data.0.writing_year', 1820);
+            ->assertJsonPath('data.0.writing_year', 1820)
+            ->assertJsonPath('data.0.text', 'Edited hymn lyrics');
 
         $download = '/api/v1/documents/'.$document.'/download';
         $options = '/api/v1/chants/'.$track.'/download-options';
@@ -719,9 +818,10 @@ class ChantLibraryTest extends TestCase
         $this->getJson($options)->assertNotFound();
         $this->get($download)->assertNotFound();
         $this->postJson('/api/v1/documents/'.$document.'/link', ['chant_id' => $track])->assertNotFound();
+        $this->postJson('/api/v1/documents/'.$document.'/edit', ['document_title' => 'Changed'])->assertNotFound();
         $this->postJson('/api/v1/admin/documents/'.$document.'/approve')->assertForbidden();
         $this->actingAs($admin)->postJson('/api/v1/admin/documents/'.$document.'/approve')->assertOk();
-        $this->get($download)->assertDownload('A Cherubic Hymn, Mode A + plA, First Chanter, Second Chanter.txt');
+        $this->get($download)->assertDownload('A Cherubic Hymn, Mode A + plA, Composer.txt');
         $this->postJson('/api/v1/admin/chants/'.$track, ['action' => 'publish'])->assertOk();
 
         $this->actingAs($listener)->getJson('/api/v1/documents')->assertJsonCount(0, 'data');
@@ -729,13 +829,15 @@ class ChantLibraryTest extends TestCase
         DB::table('download_requests')->insert(['target_id' => $track, 'user_id' => $listener->id, 'status' => 'approved']);
         $this->getJson('/api/v1/documents')->assertJsonPath('data.0.tracks.0.id', $track);
         $this->getJson('/api/v1/documents?mine=1')->assertJsonCount(0, 'data');
-        $this->get($download)->assertDownload('A Cherubic Hymn, Mode A + plA, First Chanter, Second Chanter.txt');
+        $this->get($download)->assertDownload('A Cherubic Hymn, Mode A + plA, Composer.txt');
         $this->getJson($options)->assertJsonPath('documents.0.id', $document);
         $response = $this->get($bundle)->assertDownload('Cherubic hymn, Mode A, Thrasyvoulos Stanitsas.zip');
         $zip = $response->baseResponse->getFile()->getPathname();
         $archive = new \PharData($zip);
         $this->assertTrue(isset($archive['Cherubic hymn, Mode A, Thrasyvoulos Stanitsas.wav']));
-        $this->assertTrue(isset($archive['documents/001-A Cherubic Hymn, Mode A + plA, First Chanter, Second Chanter.txt']));
+        $this->assertTrue(isset($archive['documents/001-A Cherubic Hymn, Mode A + plA, Composer.txt']));
+        $this->getJson('/api/v1/documents?sort=downloads')->assertJsonPath('data.0.downloads', 3);
+        $this->getJson('/api/v1/documents?public_only=1&sort=downloads')->assertJsonCount(0, 'data');
         unset($archive);
         \Phar::unlinkArchive($zip);
     }
