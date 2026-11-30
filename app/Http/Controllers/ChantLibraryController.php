@@ -1188,9 +1188,27 @@ class ChantLibraryController extends Controller
         ])->first(['stars', 'liked']) : null;
     }
 
+    private function notificationRequiresApproval(array $data): bool
+    {
+        return in_array($data['subject'] ?? '', [
+            'User approval requested / Αίτημα έγκρισης χρήστη',
+            'New upload / Νέα μεταφόρτωση',
+            'New chant document / Νέο έγγραφο ψαλμού',
+            'Album upload status / Κατάσταση μεταφόρτωσης άλμπουμ',
+            'Track flagged for splitting / Επισήμανση για διαχωρισμό',
+            'Restore requested / Αίτημα επαναφοράς',
+            'Restore requested for a duplicate upload / Αίτημα επαναφοράς διπλότυπου',
+            'Edit suggested / Προτάθηκε αλλαγή',
+            'Download request / Αίτημα λήψης',
+        ], true);
+    }
+
     public function readNotifications(Request $request): array
     {
-        $request->user()->unreadNotifications()->whereNull('archived_at')->update(['read_at' => now()]);
+        $user = $request->user();
+        $query = $user->unreadNotifications()->whereNull('archived_at');
+        $ids = (clone $query)->get()->reject(fn ($notification): bool => $this->notificationRequiresApproval($notification->data))->modelKeys();
+        $query->whereKey($ids)->update(['read_at' => now()]);
 
         return ['ok' => true];
     }
@@ -1225,6 +1243,18 @@ class ChantLibraryController extends Controller
     {
         return $request->user()->notifications()->whereNotNull('archived_at')->orderByDesc('archived_at')->orderByDesc('id')
             ->paginate(15, ['id', 'data', 'created_at', 'read_at', 'archived_at']);
+    }
+
+    public function deleteArchivedNotifications(Request $request): array
+    {
+        $data = $request->validate([
+            'ids' => 'required|array|min:1|max:1000',
+            'ids.*' => 'required|uuid|distinct',
+        ]);
+        $deleted = $request->user()->notifications()->whereNotNull('archived_at')
+            ->whereIn('id', $data['ids'])->delete();
+
+        return ['deleted' => $deleted];
     }
 
     public function setNotificationArchived(Request $request, string $id): array

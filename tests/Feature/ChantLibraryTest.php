@@ -18,6 +18,54 @@ class ChantLibraryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_archived_notification_deletion_only_removes_selected_archived_notifications_owned_by_the_user(): void
+    {
+        config(['chants.admin_email' => null]);
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $selected = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => [], 'archived_at' => now()]);
+        $unselected = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => [], 'archived_at' => now()]);
+        $active = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => []]);
+        $foreign = $other->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => [], 'archived_at' => now()]);
+
+        $this->actingAs($user)->postJson('/api/v1/notifications/archive/delete', [
+            'ids' => [$selected->id, $active->id, $foreign->id],
+        ])->assertOk()->assertJsonPath('deleted', 1);
+
+        $this->assertDatabaseMissing('notifications', ['id' => $selected->id]);
+        foreach ([$unselected, $active, $foreign] as $notification) {
+            $this->assertDatabaseHas('notifications', ['id' => $notification->id]);
+        }
+    }
+
+    public function test_archived_notification_deletion_requires_authentication_and_valid_selection(): void
+    {
+        $this->postJson('/api/v1/notifications/archive/delete', ['ids' => [(string) Str::uuid()]])->assertUnauthorized();
+        config(['chants.admin_email' => null]);
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/api/v1/notifications/archive/delete', ['ids' => []])->assertUnprocessable();
+        $this->postJson('/api/v1/notifications/archive/delete', ['ids' => ['invalid-id']])->assertUnprocessable();
+    }
+
+    public function test_mark_all_notifications_read_preserves_pending_approvals_and_other_users_notifications(): void
+    {
+        config(['chants.admin_email' => null]);
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $ordinary = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => ['subject' => 'Upload approved / Η μεταφόρτωση εγκρίθηκε']]);
+        $approval = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => ['subject' => 'New upload / Νέα μεταφόρτωση']]);
+        $archived = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => [], 'archived_at' => now()]);
+        $foreign = $other->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'test', 'data' => []]);
+
+        $this->actingAs($user)->postJson('/api/v1/notifications/read')->assertOk();
+
+        $this->assertNotNull($ordinary->fresh()->read_at);
+        foreach ([$approval, $archived, $foreign] as $notification) {
+            $this->assertNull($notification->fresh()->read_at);
+        }
+        $this->assertNull($ordinary->fresh()->archived_at);
+    }
+
     public function test_email_otp_is_single_use_and_recognizes_the_configured_admin(): void
     {
         config(['chants.admin_email' => 'admin@example.test']);

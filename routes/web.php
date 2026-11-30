@@ -54,6 +54,7 @@ Route::prefix('api/v1')->controller(Library::class)->group(function (): void {
         Route::post('/ratings/{kind}/{id}', 'rate');
         Route::post('/notifications/read', 'readNotifications');
         Route::get('/notifications/archive', 'notificationArchive');
+        Route::post('/notifications/archive/delete', 'deleteArchivedNotifications');
         Route::post('/notifications/archive-all', 'archiveAllNotifications');
         Route::post('/notifications/archive-approved', 'archiveApprovedNotifications');
         Route::post('/notifications/{id}/archive', 'setNotificationArchived')->whereUuid('id');
