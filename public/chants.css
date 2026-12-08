@@ -169,25 +169,13 @@ th button,.text-button{background:none;border:0;padding:0;color:var(--accent);te
 .admin-pages{flex-wrap:wrap;gap:8px}
 .admin-page-size{flex-direction:row;align-items:center;gap:8px;margin-right:auto}
 .admin-page-size select{width:auto!important;min-width:65px;min-height:36px}
-.rating-controls,.rating-stars{display:flex;align-items:center}
-.rating-controls{gap:12px;margin-top:10px}
-.rating-star{display:grid;place-items:center;width:34px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;color:#8f8274}
-.rating-star .button-icon{font-size:24px}
-.rating-star[data-filled=true]{color:#92511c}
 .rating-like{min-width:42px;padding:7px 9px}
 .rating-like[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
-.rating-controls[aria-busy=true] button{cursor:wait}
-.star-display{position:relative;display:inline-block;color:#8f8274;font-size:16px;line-height:1.2;letter-spacing:.075em;white-space:nowrap}
-.star-display::after{content:"★★★★★";position:absolute;inset:0 auto 0 0;width:var(--rating-fill);overflow:hidden;color:#92511c}
 .record-hover{width:max-content;max-width:min(285px,calc(100vw - 16px))}
 .record-hover dl{margin:8px 0 0;font-size:15px}
 .record-hover dt{font-weight:800;color:var(--muted)}
 .record-hover dd{margin:0;overflow-wrap:anywhere}
 .notification-message{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(hover:hover){
-    .rating-stars:has(.rating-star:hover) .rating-star{color:#8f8274}
-    .rating-stars:has(.rating-star:hover) .rating-star:is(:hover,:has(~ .rating-star:hover)){color:#92511c}
-}
 .grid-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:flex;flex-direction:column;gap:5px;color:var(--ink);font-size:15px;font-weight:800}
 input:not([type=checkbox]):not([type=hidden]):not([hidden]),select:not([hidden]),textarea:not([hidden]){display:block!important;width:100%!important;height:auto!important;min-height:41px;margin:0!important;padding:8px!important;background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:7px!important;color:var(--ink)!important;box-sizing:border-box!important}

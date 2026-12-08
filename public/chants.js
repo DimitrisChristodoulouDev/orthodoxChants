@@ -236,12 +236,6 @@ const select = (label, name, items, val = '', any = false, required = false) => 
 const form = (task, content, label, data = '') => '<form data-form="'+task+'" '+data+'><div class="grid-form">'+content+'</div><div class="row-action"><button class="button">'+icon(formIcons[task])+'<span>'+t(label)+'</span></button></div></form>';
 const actions = content => '<div class="row-action">'+content+'</div>';
 const heading = title => '<nav class="crumbs" aria-label="Breadcrumb">'+nav('Home','/')+(title? ' / <span aria-current="page">'+esc(t(title))+'</span>':'')+'</nav>';
-function formatRating(score) {
-    const rating = Math.min(5,Math.max(0,Number(score)||0));
-    const label = rating?rating.toFixed(1)+' / 5 '+t('Stars'):t('No ratings');
-    return '<span class="star-display" role="img" aria-label="'+label+'" title="'+label+'" style="--rating-fill:'+(rating*20)
-        +'%"><span aria-hidden="true">★★★★★</span></span>';
-}
 
 function uploadRequest(url,headers,body,onProgress) {
     return new Promise((resolve,reject)=>{
@@ -484,7 +478,7 @@ function homeRecordingCard(item) {
     const edit = session.admin?button('Edit recording','edit',false,'data-recording="'+esc(JSON.stringify(item))+'"')
         :session.user?.id===item.user_id?ownEditButton(item,false,'Edit'):'';
     return '<article class="home-card" data-home-record="'+item.id+'"><div class="home-card-type">'+icon('audiotrack')
-        +'<span data-rating-score="chant-'+item.id+'">'+formatRating(item.rating)+'</span></div>'
+        +likeSummary('chant',item.id,item)+'</div>'
         +'<h3><button type="button" class="text-button" data-action="chant" '+id+'>'+esc(item.title)+'</button></h3>'
         +'<p class="home-card-credit">'+detailValue('Chanter',esc(item.chanter))+'</p>'
         +'<p class="caption detail-line">'+(mode?detailValue('Mode',esc(mode)):'')+(occasion?detailValue('Occasion',esc(occasion)):'')+'</p>'
@@ -633,7 +627,7 @@ function personDetails(person) {
 function filters(values = {}) {
     return form('search', field('Title','title',values.title,'text','maxlength="120"')+field('Chanter','chanter',values.chanter,'text','maxlength="120"')
         +select('Mode','mode',modes,values.mode,true)+select('Occasion','occasion',occasions,values.occasion,true)
-        +field('Year','year',values.year,'text','inputmode="numeric" pattern="[0-9]{4}"')+select('Rating','rating',[1,2,3,4,5],values.rating,true),'Search');
+        +field('Year','year',values.year,'text','inputmode="numeric" pattern="[0-9]{4}"'),'Search');
 }
 
 function enableLiveSearch(searchForm) {
@@ -1057,12 +1051,12 @@ async function records(options) {
     const request = ++tableRequest;
     const data = await api('/chants?'+new URLSearchParams(options));
     if (request !== tableRequest || !box.isConnected) return;
-    const columns = [['Title','title'],['Chanter'],['Occasion'],['Mode'],['Date','recorded'],['Uploader'],['Rating','rating'],['Downloads','downloads'],['Published date','published_at'],['Actions']];
+    const columns = [['Title','title'],['Chanter'],['Occasion'],['Mode'],['Date','recorded'],['Uploader'],['Likes','likes'],['Downloads','downloads'],['Published date','published_at'],['Actions']];
     box.innerHTML = '<div class="table-wrap"><table class="highlight"><thead><tr>'+columns.map(([label,key])=>'<th>'
         +(key?'<button data-sort="'+key+'">'+t(label)+(options.sort===key?(options.direction==='asc'?' ↑':' ↓'):'')+'</button>':t(label))+'</th>').join('')
         +'</tr></thead><tbody>'+(data.data.length?data.data.map(item=>'<tr><td><button class="text-button" data-action="chant" data-id="'+item.id+'">'+esc(item.title)+'</button></td><td>'+esc(item.chanter)
         +'</td><td>'+esc(tagLabel(item,'occasion','additional_occasions'))+'</td><td>'+esc(tagLabel(item,'mode','additional_modes'))+'</td><td>'+esc(item.recorded)+'</td><td>'+recordUploader(item)
-        +'</td><td data-rating-score="chant-'+item.id+'">'+formatRating(item.rating)+'</td><td>'+item.downloads+'</td><td>'+esc(item.published_at?.slice(0,10))+'</td><td>'+catalogPlayButton(item)+'</td></tr>').join('')
+        +'</td><td data-like-count="chant-'+item.id+'">'+Number(item.likes)+'</td><td>'+item.downloads+'</td><td>'+esc(item.published_at?.slice(0,10))+'</td><td>'+catalogPlayButton(item)+'</td></tr>').join('')
         :'<tr><td colspan="'+columns.length+'" class="empty">'+t('No recordings found.')+'</td></tr>')+'</tbody></table></div>'
         +(data.last_page>1?'<div class="pages">'+(data.current_page>1?'<button class="quiet" data-page="'+(data.current_page-1)+'">'+t('Previous')+'</button>':'')
         +data.current_page+' / '+data.last_page+(data.current_page<data.last_page?'<button class="quiet" data-page="'+(data.current_page+1)+'">'+t('Next')+'</button>':'')+'</div>':'');
@@ -1088,47 +1082,30 @@ function recordUploader(item) {
     return session.user?'<a data-uploader="'+item.user_id+'" data-nav href="/profile/'+item.user_id+'">'+name+'</a>':name;
 }
 
-function ratings(kind,id,current) {
-    const stars = Number(current?.stars ?? 0);
+function likeButton(kind,id,current) {
     const liked = [true,1,'1'].includes(current?.liked);
-    return '<div class="rating-controls" data-rating-kind="'+kind+'" data-rating-id="'+id+'">'
-        +'<div class="rating-stars" role="group" aria-label="'+t('Rating')+'">'+[1,2,3,4,5].map(value=>
-            '<button class="rating-star" type="button" data-action="rating-star" data-stars="'+value+'" data-filled="'+(value<=stars)
-            +'" aria-pressed="'+(value===stars)+'" aria-label="'+value+' / 5 '+t('Stars')+'">'+icon('star')+'</button>').join('')
-        +'</div><button class="quiet rating-like" type="button" data-action="rating-like" aria-label="'+t('Like')+'" title="'+t('Like')
-        +'" aria-pressed="'+liked+'">'+icon(liked?'thumb_up':'thumb_up_off_alt')+'</button></div>';
+    return '<button class="quiet rating-like" type="button" data-action="like" data-kind="'+kind+'" data-id="'+id
+        +'" aria-pressed="'+liked+'">'+icon(liked?'thumb_up':'thumb_up_off_alt')+'<span>'+t('Like')+'</span></button>';
 }
 
-function ratingSummary(kind,id,data) {
-    const key = kind+'-'+id;
-    return '<span data-rating-score="'+key+'">'+formatRating(data.rating)+'</span> · <span data-rating-likes="'+key+'">'+data.likes+'</span> '+t('Likes');
+function likeSummary(kind,id,data) {
+    return '<span data-like-count="'+kind+'-'+id+'">'+Number(data.likes)+'</span> '+t('Likes');
 }
 
-async function saveRating(control,action) {
-    const group = control.closest('.rating-controls');
-    const {ratingKind:kind,ratingId:id} = group.dataset;
-    if (group.getAttribute('aria-busy')==='true') return;
-    const selected = control.getAttribute('aria-pressed')==='true';
-    const change = action==='rating-star'?{stars:selected?0:Number(control.dataset.stars)}:{liked:!selected};
-    group.setAttribute('aria-busy','true');
+async function saveLike(control) {
+    const {kind,id} = control.dataset;
+    const liked = control.getAttribute('aria-pressed')==='true';
+    control.disabled = true;
     try {
-        const result = await api('/ratings/'+kind+'/'+id,change);
-        for (const star of group.querySelectorAll('.rating-star')) {
-            const value = Number(star.dataset.stars);
-            const stars = Number(result.my_rating.stars);
-            star.dataset.filled = String(value<=stars);
-            star.setAttribute('aria-pressed',String(stars===value));
-        }
-        const like = group.querySelector('.rating-like');
-        const liked = [true,1,'1'].includes(result.my_rating.liked);
-        like.setAttribute('aria-pressed',String(liked));
-        like.querySelector('.button-icon').textContent = liked?'thumb_up':'thumb_up_off_alt';
-        document.querySelectorAll('[data-rating-score="'+kind+'-'+id+'"]').forEach(element=>{ element.innerHTML = formatRating(result.rating); });
-        document.querySelectorAll('[data-rating-likes="'+kind+'-'+id+'"]').forEach(element=>{ element.textContent = result.likes; });
+        const result = await api('/ratings/'+kind+'/'+id,{liked:!liked});
+        const selected = [true,1,'1'].includes(result.my_rating.liked);
+        control.setAttribute('aria-pressed',String(selected));
+        control.querySelector('.button-icon').textContent = selected?'thumb_up':'thumb_up_off_alt';
+        document.querySelectorAll('[data-like-count="'+kind+'-'+id+'"]').forEach(element=>{ element.textContent = result.likes; });
         const homeRecord = kind==='chant'?$('records')?.homeRecords?.get(id):null;
-        if (homeRecord) Object.assign(homeRecord,{rating:result.rating,likes:result.likes});
+        if (homeRecord) homeRecord.likes = result.likes;
     } finally {
-        group.removeAttribute('aria-busy');
+        control.disabled = false;
     }
 }
 
@@ -1146,7 +1123,7 @@ async function chant(id,detail = null) {
         +actions(people.filter(person=>person.kind==='chanter'||person.image_url||person.bio_en||person.bio_el).map(person=>
             '<button type="button" class="quiet" '+personAttributes({...person,recording:item.id})+'>'
                 +icon('person_outline')+esc(person.name)+'</button>').join(''))
-        +'<p>'+ratingSummary('chant',id,item)+'</p>'
+        +'<p>'+likeSummary('chant',id,item)+'</p>'
         +'<div class="row-action compact-detail-actions">'+(playable?button(playing?.id===item.id&&!$('audio').paused?'Pause':'Play','play',true,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):'')
         +(session.user?(downloadable?'<a class="quiet" href="'+downloadUrl('chants',id)+'" data-action="recording-download" data-id="'+id+'">'+icon('download')+t('Download')+'</a>'
         :grant?'<span>'+t(grant==='pending'?'Download request pending':'Download request denied')+'</span>':button('Request download','request',true,'data-id="'+id+'"'))
@@ -1156,7 +1133,7 @@ async function chant(id,detail = null) {
         +(playable?nav('Chant Documents','/documents?chant_id='+id,'quiet'):'')
         +(item.album_id?nav('View album','/album/'+item.album_id,'quiet'):'')
         +(session.user?button('Suggest changes','suggest',false,'data-id="'+id+'" data-title="'+esc(item.title)+'"'):'')
-        +'</div>'+(session.user&&!own?'<div class="panel">'+ratings('chant',id,my_rating)+'</div>':''));
+        +'</div>'+(session.user&&!own?'<div class="panel">'+likeButton('chant',id,my_rating)+'</div>':''));
 }
 
 function adminRecordingExtras(item) {
@@ -1248,8 +1225,8 @@ async function profileSummary(id) {
     summary.innerHTML = (response.avatar?'<img class="profile-avatar" src="/api/v1/profiles/'+id+'/avatar" alt="">':'')
         +'<h1>'+esc([p.name,p.surname].filter(Boolean).join(' '))+'</h1>'
         +'<p>'+[p.age?t('Age')+' '+p.age:'',p.experience?esc(p.experience):''].filter(Boolean).join(' · ')+'</p>'
-        +'<p>'+response.uploads+' '+t('Uploads')+' · '+ratingSummary('user',id,response)+'</p>'
-        +(own?actions(button('Settings','settings')):session.user?actions(button(response.following?'Unfollow':'Follow','follow',true,'data-id="'+id+'" data-follow="'+(!response.following)+'"'))+ratings('user',id,response.my_rating):'');
+        +'<p>'+response.uploads+' '+t('Uploads')+' · '+likeSummary('user',id,response)+'</p>'
+        +(own?actions(button('Settings','settings')):session.user?actions(button(response.following?'Unfollow':'Follow','follow',true,'data-id="'+id+'" data-follow="'+(!response.following)+'"'))+likeButton('user',id,response.my_rating):'');
 }
 
 function approvalRecord() {
@@ -1842,6 +1819,11 @@ async function showNotifications(archive = false,page = 1) {
     updateNotificationCount();
     const data = archive?await api('/notifications/archive?page='+page):{data:session.notifications,current_page:1,last_page:1};
     if (archive && page>data.last_page) return showNotifications(true,data.last_page);
+    const content = notificationContent(data,archive);
+    modal(archive?'Archive':'Notifications',archive?content:'<div data-live-notifications>'+content+'</div>');
+}
+
+function notificationContent(data,archive = false) {
     const toolbar = '<div class="notification-toolbar" role="group" aria-label="'+esc(t('Notifications'))+'">'
         +button('Notifications','notifications',!archive,'aria-pressed="'+(!archive)+'"')
         +button('Archive','notification-archive',archive,'aria-pressed="'+archive+'"')
@@ -1861,8 +1843,8 @@ async function showNotifications(archive = false,page = 1) {
         +'<span>'+data.current_page+' / '+data.last_page+'</span>'
         +button('Next','notification-archive',false,'data-page="'+(data.current_page+1)+'" '+(data.current_page===data.last_page?'disabled':''))
         +'</div>':'';
-    modal(archive?'Archive':'Notifications',toolbar+'<div class="notification-list" tabindex="0">'
-        +(items||'<p class="caption">'+t(archive?'No archived notifications.':'No notifications.')+'</p>')+pager+'</div>');
+    return toolbar+'<div class="notification-list" tabindex="0">'
+        +(items||'<p class="caption">'+t(archive?'No archived notifications.':'No notifications.')+'</p>')+pager+'</div>';
 }
 
 async function loadUploadAlbums(form) {
@@ -2538,8 +2520,7 @@ document.addEventListener('click', event => {
             case 'back-to-top':
                 window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
                 break;
-            case 'rating-star':
-            case 'rating-like': await saveRating(control,action); break;
+            case 'like': await saveLike(control); break;
             case 'visibility': {
                 const isPublic = control.getAttribute('aria-checked')!=='true';
                 const input = control.form.elements.namedItem('public');
@@ -3036,7 +3017,7 @@ document.addEventListener('pointerover', event=>{
     run(async()=>{
         const details=await api('/profiles/'+anchor.dataset.uploader);
         if (!anchor.matches(':hover')) return;
-        showHoverCard(anchor,'<strong>'+esc(anchor.textContent)+'</strong><div>'+details.likes+' '+t('Likes')+' · '+details.uploads+' '+t('Uploads')+'</div><div>'+formatRating(details.rating)+'</div>'+nav('Full profile',anchor.href));
+        showHoverCard(anchor,'<strong>'+esc(anchor.textContent)+'</strong><div>'+details.likes+' '+t('Likes')+' · '+details.uploads+' '+t('Uploads')+'</div>'+nav('Full profile',anchor.href));
     });
 });
 document.addEventListener('pointerout',event=>{
@@ -3108,16 +3089,41 @@ run(async()=>{ session=await api('/session'); await render(); });
 void checkForSiteUpdate();
 setInterval(checkForSiteUpdate,30000);
 document.addEventListener('visibilitychange',checkForSiteUpdate);
-setInterval(async()=>{
-    if (!session.user || document.hidden) return;
+let checkingNotifications = false;
+
+async function syncNotifications() {
+    if (checkingNotifications || !session.user || document.hidden) return;
+    checkingNotifications = true;
     const currentSession = session;
     try {
         const result = await api('/session',undefined,{background:true});
-        if (session===currentSession && result.user?.id===session.user.id) {
-            session = result;
-            updateNotificationCount();
+        if (session !== currentSession || result.user?.id !== session.user.id
+            || JSON.stringify(result.notifications) === JSON.stringify(session.notifications)) return;
+
+        session = {...session,notifications:result.notifications};
+        updateNotificationCount();
+        const content = $('dialog').open && $('dialog-body').querySelector('[data-live-notifications]');
+        if (!content) return;
+
+        const list = content.querySelector('.notification-list');
+        const scroll = list.scrollTop;
+        const focused = content.contains(document.activeElement)?document.activeElement:null;
+        content.innerHTML = notificationContent({data:session.notifications,current_page:1,last_page:1});
+        compactDetailActions(content);
+        const updatedList = content.querySelector('.notification-list');
+        updatedList.scrollTop = scroll;
+        if (focused) {
+            const matchingButton = Array.from(content.querySelectorAll('[data-action]')).find(button=>
+                button.dataset.action === focused.dataset.action && button.dataset.id === focused.dataset.id);
+            (matchingButton || updatedList).focus({preventScroll:true});
         }
     } catch {
-        // Retry during the next background check.
+        // Retry on the next sync or when the page becomes visible.
+    } finally {
+        checkingNotifications = false;
     }
-},45000);
+}
+
+setInterval(syncNotifications,3000);
+document.addEventListener('visibilitychange',syncNotifications);
+window.addEventListener('online',syncNotifications);

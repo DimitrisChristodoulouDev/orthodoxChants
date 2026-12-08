@@ -164,7 +164,7 @@ class ChantLibraryController extends Controller
             'title' => 'nullable|string|max:120', 'chanter' => 'nullable|string|max:120', 'year' => 'nullable|digits:4',
             'mode' => ['nullable', Rule::in(config('chants.modes'))], 'occasion' => ['nullable', Rule::in(config('chants.occasions'))],
             'rating' => 'nullable|integer|between:1,5', 'user' => 'nullable|integer',
-            'sort' => 'nullable|in:published_at,recorded,rating,downloads,title', 'direction' => 'nullable|in:asc,desc', 'today' => 'nullable|boolean',
+            'sort' => 'nullable|in:published_at,recorded,rating,likes,downloads,title', 'direction' => 'nullable|in:asc,desc', 'today' => 'nullable|boolean',
         ]);
         $query = $this->catalog();
         if (isset($filters['year'])) {
@@ -1171,7 +1171,7 @@ class ChantLibraryController extends Controller
         $owner = $kind === 'user' ? User::findOrFail($id)->id : $this->catalog()->where('chants.id', $id)->value('chants.user_id');
         abort_unless($owner, 404);
         abort_if($owner === $request->user()->id, 422);
-        $data = $request->validate(['stars' => 'required_without:liked|integer|between:0,5', 'liked' => 'required_without:stars|boolean']);
+        $data = $request->validate(['stars' => 'missing', 'liked' => 'required|boolean']);
         DB::table('ratings')->upsert([['user_id' => $request->user()->id, 'kind' => $kind, 'target_id' => $id] + $data],
             ['user_id', 'kind', 'target_id'], array_keys($data));
         $ratings = DB::table('ratings')->where(['kind' => $kind, 'target_id' => $id]);

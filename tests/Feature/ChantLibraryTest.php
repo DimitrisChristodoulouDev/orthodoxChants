@@ -364,7 +364,7 @@ class ChantLibraryTest extends TestCase
         $this->assertDatabaseHas('chants', ['id' => $id, 'title' => 'Cherubic hymn', 'revision' => null]);
     }
 
-    public function test_stars_and_likes_can_be_updated_independently(): void
+    public function test_likes_can_be_toggled_and_star_ratings_are_rejected(): void
     {
         $profile = User::factory()->create();
         $listener = User::factory()->create();
@@ -372,11 +372,9 @@ class ChantLibraryTest extends TestCase
 
         $this->actingAs($listener)->postJson($endpoint, ['liked' => true])->assertOk()
             ->assertJsonPath('rating', null)->assertJsonPath('likes', 1);
-        $this->postJson($endpoint, ['stars' => 4])->assertOk()
-            ->assertJsonPath('rating', 4)->assertJsonPath('likes', 1);
+        $this->postJson($endpoint, ['stars' => 4])->assertUnprocessable()
+            ->assertJsonValidationErrors(['stars', 'liked']);
         $this->postJson($endpoint, ['liked' => false])->assertOk()
-            ->assertJsonPath('rating', 4)->assertJsonPath('likes', 0);
-        $this->postJson($endpoint, ['stars' => 0])->assertOk()
             ->assertJsonPath('rating', null)->assertJsonPath('likes', 0);
     }
 
