@@ -1,19 +1,22 @@
 # Orthodox Chants App
 
-Expo / React Native hybrid client for the existing [Laravel website](https://github.com/DimitrisChristodoulouDev/orthodoxChants). The initial version embeds the responsive website to preserve its Greek/English interface, session-based email OTP, CSRF protection and existing library/admin workflows.
+Expo and React Native client for the Orthodox Chants library on Android, iOS, and web.
 
-## Run
-Requires Node.js 20.19+.
-```sh
-npm install
-npx expo install --fix
+- Browse and search chants, albums, and musical scores. Play recordings with skip controls, a seek bar, and native background audio.
+- Sign in with email verification, follow chanters and listeners, like recordings, request downloads, and get in-app notifications. Tap a notification banner to dismiss it.
+- Contribute recordings, albums, and scores, edit your submissions, and manage requests for your private recordings. Share files you own.
+- Admins can approve tracks, albums, and documents, apply proposed track edits, update recording and document metadata, moderate uploads, and manage recording names and biographies.
+
+## Run locally
+
+Run these commands from the native-app folder. Use Node.js 20.19 or newer.
+
+```bash
+npm ci
 npm run typecheck
-npm start
+npx expo start
 ```
-Copy .env.example to .env and set EXPO_PUBLIC_SITE_URL to the deployed HTTPS website URL, or enter it at startup. Never use a GitHub repository URL as the server.
 
-## Limitations
-Hybrid WebView starter, not a fully native screen-by-screen port. Website functionality depends on the deployed server. Audio background playback, authenticated downloads, uploads, PDF previews and OTP must be tested on real Android and iOS devices. Native push notifications, offline downloads, native audio controls and native screens are not implemented. No build or device tests have been run. Backend repository unchanged.
+For the browser preview, run npx expo start --web. Set EXPO_PUBLIC_SITE_URL to the Laravel server in a local environment file, or enter the server URL on the first screen. Android and iOS require HTTPS. The browser build also accepts local loopback HTTP. For local sign-in at http://localhost:8081, point the app to http://localhost:8000 and set EXPO_WEB_ORIGIN=http://localhost:8081 in the Laravel environment.
 
-## Native migration
-Existing /api/v1 endpoints support chants, documents, albums, profiles, ratings, follows, notifications and administration. Authentication currently uses Laravel session cookies and CSRF; preserve those securely or implement a separately reviewed mobile token flow before migrating authenticated screens. Never bypass server authorization for private audio.
+The app intentionally omits audio splitting and archive screens.
