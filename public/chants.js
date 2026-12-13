@@ -135,6 +135,8 @@ const words = {
     Play:'Αναπαραγωγή', Pause:'Παύση', Download:'Λήψη','Request download':'Αίτημα λήψης','Download request pending':'Εκκρεμεί αίτημα λήψης','Download request denied':'Το αίτημα λήψης απορρίφθηκε', Private:'Ιδιωτικό', Public:'Δημόσιο','Sign in to download':'Συνδεθείτε για λήψη', Stars:'Αστέρια', Like:'Μου αρέσει','Save rating':'Αποθήκευση αξιολόγησης',
     Follow:'Ακολουθήστε', Unfollow:'Κατάργηση ακολούθησης', Likes:'Μου αρέσει', Uploads:'Μεταφορτώσεις', 'Full profile':'Πλήρες προφίλ','Your uploads':'Οι μεταφορτώσεις σας','Download requests':'Αιτήματα λήψης','Pending review':'Εκκρεμεί έγκριση', Published:'Δημοσιευμένο', 'Proposed changes':'Προτεινόμενες αλλαγές', Approve:'Έγκριση', Decline:'Απόρριψη',
     'Admin dashboard':'Πίνακας διαχείρισης', 'View website':'Προβολή ιστοτόπου', Users:'Χρήστες', Recordings:'Ηχογραφήσεις', Publish:'Δημοσίευση', 'Propose edits':'Πρόταση αλλαγών', 'Block uploads':'Αναστολή μεταφορτώσεων','Unblock uploads':'Επαναφορά μεταφορτώσεων', Reason:'Αιτιολογία', 'Edits awaiting approval':'Αλλαγές προς έγκριση',
+    'Audio player':'Πρόγραμμα αναπαραγωγής', 'Back 15 seconds':'Πίσω 15 δευτερόλεπτα', 'Forward 15 seconds':'Μπροστά 15 δευτερόλεπτα',
+    'Playback position':'Θέση αναπαραγωγής', Mute:'Σίγαση', Unmute:'Κατάργηση σίγασης',
     'Mark all as read':'Επισήμανση όλων ως αναγνωσμένων','No notifications.':'Δεν υπάρχουν ειδοποιήσεις.', 'Open recording':'Άνοιγμα ηχογράφησης', 'Something went wrong.':'Παρουσιάστηκε σφάλμα.', 'Saved.':'Αποθηκεύτηκε.', Close:'Κλείσιμο', 'Close player':'Κλείσιμο αναπαραγωγέα'
 };
 const portraits = [
@@ -154,6 +156,7 @@ let greek = localStorage.getItem('chant-lang') === 'el';
 let session = {user:null,admin:false,notifications:[]};
 let tableRequest = 0;
 let playing = null;
+let playerTrigger = null;
 let toastTimer;
 let pendingRequests = 0;
 let siteVersion;
@@ -2592,10 +2595,12 @@ document.addEventListener('click', event => {
                 }
                 if (playing?.id!==Number(id)) {
                     playing={id:Number(id),title};
+                    playerTrigger=control;
                     $('playing').textContent=title;
                     audio.src='/api/v1/chants/'+id+'/stream';
                 } else if (!audio.paused) { audio.pause(); break; }
                 $('player').hidden=false;
+                updatePlayerControls();
                 await audio.play();
                 break;
             }
@@ -3065,7 +3070,70 @@ document.addEventListener('keydown',event=>{
         menu.querySelector('summary').focus();
     }
 });
-$('stop').onclick=()=>{ $('audio').pause(); $('audio').removeAttribute('src'); $('audio').load(); playing=null; $('player').hidden=true; };
+function playbackTime(seconds) {
+    const total = Math.floor(seconds);
+    const minutes = Math.floor(total / 60);
+    const rest = String(total % 60).padStart(2,'0');
+    return minutes < 60 ? minutes+':'+rest : Math.floor(minutes / 60)+':'+String(minutes % 60).padStart(2,'0')+':'+rest;
+}
+
+function updatePlayerControls() {
+    const audio = $('audio');
+    const seek = $('player-seek');
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const position = duration ? Math.min(audio.currentTime,duration) : 0;
+    const paused = audio.paused || audio.ended;
+    $('player').ariaLabel = t('Audio player');
+    for (const [id,label] of Object.entries({
+        'player-play':paused?'Play':'Pause','player-rewind':'Back 15 seconds','player-forward':'Forward 15 seconds',
+        'player-mute':audio.muted?'Unmute':'Mute',stop:'Close player',
+    })) {
+        $(id).ariaLabel = t(label);
+        $(id).title = t(label);
+    }
+    $('player-play').firstElementChild.textContent = paused?'play_arrow':'pause';
+    $('player-mute').firstElementChild.textContent = audio.muted?'volume_off':'volume_up';
+    $('player-mute').setAttribute('aria-pressed',String(audio.muted));
+    $('player-elapsed').textContent = playbackTime(position);
+    $('player-duration').textContent = duration ? playbackTime(duration) : '–:–';
+    $('player-rewind').disabled = $('player-forward').disabled = seek.disabled = !duration;
+    seek.max = String(duration);
+    seek.value = String(position);
+    seek.style.setProperty('--played',(duration ? position / duration * 100 : 0)+'%');
+    seek.ariaLabel = t('Playback position');
+    seek.setAttribute('aria-valuetext',playbackTime(position)+' / '+(duration?playbackTime(duration):'–:–'));
+}
+
+function setPlaybackPosition(seconds) {
+    const audio = $('audio');
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    audio.currentTime = Math.max(0,Math.min(seconds,audio.duration));
+    updatePlayerControls();
+}
+
+$('player-play').onclick=()=>run(async()=>{
+    const audio = $('audio');
+    if (audio.paused || audio.ended) await audio.play();
+    else audio.pause();
+});
+$('player-rewind').onclick=()=>setPlaybackPosition($('audio').currentTime-15);
+$('player-forward').onclick=()=>setPlaybackPosition($('audio').currentTime+15);
+$('player-seek').oninput=event=>setPlaybackPosition(Number(event.currentTarget.value));
+$('player-mute').onclick=()=>{ $('audio').muted = !$('audio').muted; };
+$('stop').onclick=()=>{
+    const audio = $('audio');
+    const restoreFocus = $('player').contains(document.activeElement);
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    playing = null;
+    $('player').hidden = true;
+    if (restoreFocus) (playerTrigger?.isConnected ? playerTrigger : document.querySelector('.brand'))?.focus();
+    playerTrigger = null;
+};
+for (const event of ['play','pause','ended','loadedmetadata','durationchange','timeupdate','volumechange','emptied']) {
+    $('audio').addEventListener(event,updatePlayerControls);
+}
 for(const event of ['play','pause','ended']) $('audio').addEventListener(event,()=>{
     document.querySelectorAll('[data-action=play]').forEach(control=>{
         const paused = Number(control.dataset.id)!==playing?.id || $('audio').paused;
